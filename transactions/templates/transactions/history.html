@@ -1,0 +1,456 @@
+{% extends 'transactions/base.html' %}
+{% load humanize %}
+{% block content %}
+{% load i18n %}
+<style>
+  :root {
+    --brown-dark:   #3D2B1F;
+    --brown-mid:    #6B4226;
+    --brown-accent: #8B5E3C;
+    --brown-light:  #C4956A;
+    --cream-bg:     #F5F0E8;
+    --surface:      #FDFAF5;
+    --cream:        #F2EBD9;
+    --border:       rgba(107,66,38,0.15);
+    --border-strong:rgba(107,66,38,0.3);
+    --text-primary: #2C1A0E;
+    --text-secondary:#7A5C44;
+    --text-muted:   #A8896E;
+    --green:        #4A7C59;
+    --green-light:  #E8F3EC;
+    --red:          #C0392B;
+    --red-light:    #FAEAEA;
+  }
+
+  .history-wrap {
+    max-width: 860px;
+    margin: 2rem auto;
+    padding: 0 1.5rem 3rem;
+  }
+
+  /* ── Page Header ── */
+  .history-page-header {
+    margin-bottom: 1.5rem;
+  }
+  .history-eyebrow {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    letter-spacing: 1.8px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 6px;
+  }
+  .history-eyebrow::before {
+    content: '';
+    width: 18px; height: 1px;
+    background: var(--brown-light);
+    display: block;
+  }
+  .history-page-title {
+    font-family: 'Noto Serif Thai', serif;
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--brown-dark);
+  }
+  .history-page-title em {
+    font-style: italic;
+    color: var(--brown-accent);
+  }
+
+  /* ── Toolbar ── */
+  .history-toolbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 1rem;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .filter-pills {
+    display: flex;
+    gap: 6px;
+  }
+  .filter-pill {
+    font-size: 12px;
+    font-family: 'Sarabun', sans-serif;
+    padding: 5px 14px;
+    border-radius: 100px;
+    cursor: pointer;
+    border: 1px solid var(--border-strong);
+    background: transparent;
+    color: var(--text-secondary);
+    transition: all 0.15s;
+  }
+  .filter-pill.active,
+  .filter-pill:hover {
+    background: var(--brown-dark);
+    color: #F5EDD8;
+    border-color: transparent;
+  }
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 13px;
+    color: var(--brown-accent);
+    text-decoration: none;
+    font-weight: 600;
+    transition: opacity 0.15s;
+  }
+  .back-link:hover { opacity: 0.75; }
+
+  /* ── Summary bar ── */
+  .history-summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-bottom: 1.25rem;
+  }
+  .summary-chip {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px 16px;
+  }
+  .summary-chip-label {
+    font-size: 10.5px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .summary-chip-val {
+    font-family: 'Noto Serif Thai', serif;
+    font-size: 20px;
+    font-weight: 700;
+  }
+  .summary-chip-val.green { color: var(--green); }
+  .summary-chip-val.red   { color: var(--red); }
+  .summary-chip-val.brown { color: var(--brown-dark); }
+
+  /* ── Card ── */
+  .history-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+  }
+  .history-card-header {
+    padding: 1rem 1.5rem;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+  .history-card-title {
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+  .history-count {
+    font-size: 12px;
+    background: var(--cream);
+    color: var(--brown-accent);
+    padding: 3px 10px;
+    border-radius: 100px;
+    border: 1px solid var(--border);
+    font-weight: 600;
+  }
+
+  /* ── List Items ── */
+  .history-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 14px 1.5rem;
+    border-bottom: 1px solid var(--border);
+    transition: background 0.1s;
+  }
+  .history-item:last-child { border-bottom: none; }
+  .history-item:hover { background: rgba(196,149,106,0.04); }
+
+  /* type icon */
+  .item-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+    flex-shrink: 0;
+  }
+  .item-icon.income  { background: var(--green-light); }
+  .item-icon.expense { background: var(--red-light); }
+
+  .item-main { flex: 1; min-width: 0; }
+  .item-category {
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--brown-dark);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .item-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .item-date { font-size: 12px; color: var(--text-muted); }
+  .item-note {
+    font-size: 11.5px;
+    color: var(--text-muted);
+    background: var(--cream);
+    padding: 1px 7px;
+    border-radius: 4px;
+    border: 1px solid var(--border);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 200px;
+  }
+
+  .item-type-badge {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 3px 10px;
+    border-radius: 100px;
+    flex-shrink: 0;
+  }
+  .item-type-badge.income  { background: var(--green-light); color: var(--green); }
+  .item-type-badge.expense { background: var(--red-light);   color: var(--red); }
+
+  .item-amount {
+    font-family: 'Noto Serif Thai', serif;
+    font-size: 15px;
+    font-weight: 700;
+    text-align: right;
+    flex-shrink: 0;
+    min-width: 90px;
+  }
+  .item-amount.income  { color: var(--green); }
+  .item-amount.expense { color: var(--red); }
+
+  /* ── Empty ── */
+  .history-empty {
+    padding: 3rem;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 14px;
+  }
+  .history-empty-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+
+  /* ── Footer ── */
+  .history-card-footer {
+    padding: 10px 1.5rem;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text-muted);
+    background: var(--cream);
+  }
+
+
+  .btn-receipt {
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-size: 15px;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background 0.15s;
+  line-height: 1;
+}
+.btn-receipt:hover { background: var(--border); }
+
+/* Modal overlay */
+.receipt-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.45);
+  z-index: 999;
+  align-items: center;
+  justify-content: center;
+}
+.receipt-overlay.open { display: flex; }
+
+/* Receipt card */
+.btn-receipt {
+  background: var(--cream);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 5px 9px;
+  font-size: 15px;
+  cursor: pointer;
+  flex-shrink: 0;
+  line-height: 1;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.btn-receipt:hover { background: var(--border); }
+.receipt-modal {
+  background: #fff;
+  border-radius: 16px;
+  padding: 2rem;
+  width: 380px;
+  max-width: 92vw;
+  position: relative;
+}
+.receipt-close {
+  position: absolute; top: 14px; right: 16px;
+  background: none; border: none;
+  font-size: 20px; cursor: pointer;
+  color: var(--text-muted);
+  line-height: 1;
+}
+.receipt-close:hover { color: var(--brown-dark); }
+.receipt-header-center { text-align: center; margin-bottom: 1.25rem; }
+.receipt-shop-name { font-family: 'Noto Serif Thai', serif; font-size: 17px; font-weight: 700; color: var(--brown-dark); }
+.receipt-sub { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+.receipt-badge { display: inline-block; background: #E8F3EC; color: #4A7C59; font-size: 11px; padding: 3px 10px; border-radius: 100px; margin-bottom: .75rem; font-weight: 600; }
+.receipt-divider { border: none; border-top: 1px dashed var(--border-strong); margin: .75rem 0; }
+.receipt-meta { font-size: 13px; width: 100%; border-collapse: collapse; margin-bottom: .5rem; }
+.receipt-meta td { padding: 4px 0; }
+.receipt-meta td:first-child { color: var(--text-muted); }
+.receipt-meta td:last-child { text-align: right; font-weight: 600; color: var(--brown-dark); }
+.receipt-total-row { display: flex; justify-content: space-between; font-size: 15px; font-weight: 700; color: var(--brown-dark); padding-top: 8px; }
+.receipt-footer-text { text-align: center; font-size: 11px; color: var(--text-muted); margin-top: 1rem; line-height: 1.7; }
+.btn-print-receipt {
+  display: block; width: 100%; margin-top: 1.25rem;
+  padding: 10px; border-radius: 10px;
+  background: var(--brown-dark); color: #F5EDD8;
+  border: none; font-size: 14px; font-weight: 600;
+  cursor: pointer; font-family: 'Sarabun', sans-serif;
+  transition: opacity 0.15s;
+}
+.btn-print-receipt:hover { opacity: 0.85; }
+
+@media print {
+  body * { visibility: hidden; }
+  .receipt-modal, .receipt-modal * { visibility: visible; }
+  .receipt-modal { position: fixed; inset: 0; margin: auto; box-shadow: none; border-radius: 0; }
+  .receipt-close, .btn-print-receipt { display: none; }
+}
+</style>
+
+
+<div class="history-wrap">
+
+  {# ── Page header ── #}
+  <div class="history-page-header">
+    <div class="history-eyebrow">ประวัติรายการ</div>
+    <h1 class="history-page-title">รายการ<em>ทั้งหมด</em></h1>
+  </div>
+
+  {# ── Toolbar ── #}
+  <div class="history-toolbar">
+    <div class="filter-pills">
+      <button class="filter-pill active">ทั้งหมด</button>
+      <button class="filter-pill">รายรับ</button>
+      <button class="filter-pill">รายจ่าย</button>
+    </div>
+    <a href="{% url 'index' %}" class="back-link">← กลับหน้าหลัก</a>
+  </div>
+
+  {# ── Summary chips ── #}
+  {% if transactions %}
+  <div class="history-summary">
+    <div class="summary-chip">
+      <div class="summary-chip-label">รายรับรวม</div>
+      <div class="summary-chip-val green">
+        ฿ {{ total_income|floatformat:0|intcomma }}
+      </div>
+    </div>
+    <div class="summary-chip">
+      <div class="summary-chip-label">รายจ่ายรวม</div>
+      <div class="summary-chip-val red">
+        ฿ {{ total_expense|floatformat:0|intcomma }}
+      </div>
+    </div>
+    <div class="summary-chip">
+      <div class="summary-chip-label">คงเหลือสุทธิ</div>
+      <div class="summary-chip-val brown">
+        ฿ {{ balance|floatformat:0|intcomma }}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {# ── Main card ── #}
+  <div class="history-card">
+    <div class="history-card-header">
+      <span class="history-card-title">บันทึกรายการ</span>
+      <span class="history-count">{{ transactions|length }} รายการ</span>
+    </div>
+
+    {% for t in transactions %}
+    <div class="history-item">
+
+      <div class="item-icon {% if t.t_type == 'INCOME' %}income{% else %}expense{% endif %}">
+        {% if t.t_type == 'INCOME' %}↑{% else %}↓{% endif %}
+      </div>
+
+      <div class="item-main">
+        <div class="item-category">{{ t.category }}</div>
+        <div class="item-meta">
+          <span class="item-date">{{ t.created_at|date:"d M Y · H:i" }}</span>
+          {% if t.note %}
+          <span class="item-note">{{ t.note }}</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <span class="item-type-badge {% if t.t_type == 'INCOME' %}income{% else %}expense{% endif %}">
+        {% if t.t_type == 'INCOME' %}รายรับ{% else %}รายจ่าย{% endif %}
+      </span>
+
+      <div class="item-amount {% if t.t_type == 'INCOME' %}income{% else %}expense{% endif %}">
+        {% if t.t_type == 'INCOME' %}+{% else %}−{% endif %}฿{{ t.amount|floatformat:0|intcomma }}
+      </div>
+
+      <a href="{% url 'expense_receipt' t.pk %}" class="btn-receipt" title="ออกใบเสร็จ" target="_blank">ออกใบเสร็จ🧾</a>
+
+    </div>
+    {% empty %}
+    <div class="history-empty">
+      <div class="history-empty-icon">📭</div>
+      ยังไม่มีรายการบันทึกไว้
+    </div>
+    {% endfor %}
+
+    {% if transactions %}
+    <div class="history-card-footer">
+      แสดง {{ transactions|length }} รายการทั้งหมด
+    </div>
+    {% endif %}
+  </div>
+
+</div>
+
+<script>
+  // filter pills (client-side toggle ง่ายๆ)
+  document.querySelectorAll('.filter-pill').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.filter-pill').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+
+      const filter = btn.textContent.trim();
+      document.querySelectorAll('.history-item').forEach(item => {
+        const badge = item.querySelector('.item-type-badge');
+        if (!badge) return;
+        const isIncome = badge.classList.contains('income');
+        if (filter === 'ทั้งหมด') {
+          item.style.display = '';
+        } else if (filter === 'รายรับ') {
+          item.style.display = isIncome ? '' : 'none';
+        } else {
+          item.style.display = isIncome ? 'none' : '';
+        }
+      });
+    });
+  });
+</script>
+
+{% endblock %}

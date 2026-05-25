@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Metung — Insights</title>
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:ital,wght@0,300;0,400;0,600;1,400&family=Playfair+Display:ital,wght@0,700;1,500&display=swap" rel="stylesheet">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;700&family=Sarabun:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --brown-dark:   #2c1f14;
+      --brown-mid:    #3d2b1f;
+      --brown-warm:   #5a3e2b;
+      --brown-accent: #c4956a;
+      --brown-light:  #d4b896;
+      --cream-bg:     #f0ebe4;
+      --cream-card:   #f7f3ee;
+      --cream-border: #e2d9ce;
+      --text-dark:    #2c1f14;
+      --text-mid:     #6b5040;
+      --text-light:   #a08060;
+      --green-pos:    #3d7a47;
+      --red-neg:      #b83a3a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: 'Sarabun', sans-serif; background-color: var(--cream-bg); color: var(--text-dark); min-height: 100vh; }
+
+    .navbar {
+      background: var(--brown-dark); padding: 0 40px;
+      display: flex; align-items: center; justify-content: space-between;
+      height: 64px; position: sticky; top: 0; z-index: 100;
+    }
+    .nav-brand { display: flex; align-items: center; gap: 12px; text-decoration: none; }
+    .nav-logo {
+      width: 36px; height: 36px; background: var(--brown-warm); border-radius: 8px;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 700; font-size: 15px; color: var(--brown-light);
+    }
+    .nav-brand-text { display: flex; flex-direction: column; line-height: 1.1; }
+    .nav-brand-text span:first-child { font-size: 15px; font-weight: 600; color: #f5ede4; }
+    .nav-brand-text span:last-child  { font-size: 10px; color: var(--brown-light); letter-spacing: 1.5px; text-transform: uppercase; }
+    .nav-links { display: flex; gap: 4px; }
+    .nav-link {
+      padding: 7px 16px; border-radius: 8px; text-decoration: none;
+      font-size: 13px; color: var(--brown-light); border: 1px solid transparent;
+      transition: background .15s, color .15s;
+    }
+    .nav-link:hover { background: rgba(255,255,255,.07); color: #f5ede4; }
+    .nav-link.active { background: var(--brown-warm); color: var(--brown-light); border-color: rgba(196,149,106,.25); }
+
+    .page { max-width: 1080px; margin: 0 auto; padding: 36px 32px 60px; }
+
+    .page-eyebrow {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 11px; letter-spacing: 1.8px; text-transform: uppercase;
+      color: var(--text-light); margin-bottom: 8px;
+    }
+    .page-eyebrow::before { content: ''; width: 18px; height: 1px; background: var(--brown-accent); display: block; }
+
+    .page-title {
+      font-family: 'Playfair Display', serif; font-size: 30px; font-weight: 700;
+      color: var(--text-dark); line-height: 1.2; margin-bottom: 32px;
+    }
+    .page-title em { font-style: italic; color: var(--brown-accent); }
+
+    .stats-row { display: grid; grid-template-columns: repeat(3,1fr); gap: 14px; margin-bottom: 24px; }
+    .stat-card {
+      background: var(--cream-card); border: 1px solid var(--cream-border);
+      border-radius: 14px; padding: 18px 20px; position: relative; overflow: hidden;
+    }
+    .stat-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px; border-radius: 14px 14px 0 0; }
+    .stat-card.income::before  { background: var(--green-pos); }
+    .stat-card.expense::before { background: var(--red-neg); }
+    .stat-card.balance::before { background: var(--brown-accent); }
+    .stat-label { font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--text-light); margin-bottom: 8px; }
+    .stat-value { font-family: 'Inter', sans-serif; font-weight: 700; font-size: 22px; }
+    .stat-card.income  .stat-value { color: var(--green-pos); }
+    .stat-card.expense .stat-value { color: var(--red-neg); }
+    .stat-card.balance .stat-value { color: var(--text-dark); }
+    .stat-change { font-size: 12px; display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+    .stat-change.neu { color: var(--text-light); }
+
+    .main-grid { display: grid; grid-template-columns: 1fr 340px; gap: 20px; }
+    .card { background: var(--cream-card); border: 1px solid var(--cream-border); border-radius: 16px; padding: 24px; }
+    .card-title {
+      font-size: 13px; font-weight: 600; color: var(--text-mid);
+      letter-spacing: .8px; text-transform: uppercase; margin-bottom: 20px;
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .chart-legend { display: flex; gap: 18px; font-size: 12px; color: var(--text-mid); }
+    .chart-legend span { display: flex; align-items: center; gap: 5px; }
+    .legend-dot { width: 10px; height: 10px; border-radius: 2px; }
+
+    .chart-wrapper  { position: relative; width: 100%; height: 260px; }
+    .monthly-wrapper { position: relative; width: 100%; height: 180px; }
+
+    .category-item { padding: 14px 0; border-bottom: 1px solid var(--cream-border); }
+    .category-item:last-child { border-bottom: none; }
+    .cat-row { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 7px; }
+    .cat-name   { font-size: 14px; color: var(--text-dark); }
+    .cat-amount { font-size: 14px; font-weight: 600; color: var(--red-neg); }
+    .cat-bar-bg { height: 5px; background: var(--cream-border); border-radius: 99px; overflow: hidden; margin-bottom: 5px; }
+    .cat-bar-fill { height: 100%; border-radius: 99px; background: linear-gradient(90deg, var(--brown-warm), var(--brown-accent)); }
+    .cat-pct { font-size: 11px; color: var(--text-light); }
+
+    .bottom-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-top: 20px; }
+
+    .summary-table { width: 100%; font-size: 13px; border-collapse: collapse; }
+    .summary-table td { padding: 9px 0; border-bottom: 1px solid var(--cream-border); }
+    .summary-table tr:last-child td { border-bottom: none; }
+    .summary-table td:last-child { text-align: right; font-weight: 600; }
+    .pos { color: var(--green-pos); }
+    .neg { color: var(--red-neg); }
+
+    .back-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 13px; color: var(--text-light); text-decoration: none; margin-top: 32px;
+      transition: color .15s;
+    }
+    .back-link:hover { color: var(--brown-accent); }
+
+    @media (max-width: 780px) {
+      .main-grid, .bottom-row, .stats-row { grid-template-columns: 1fr; }
+      .page { padding: 24px 18px 48px; }
+      .navbar { padding: 0 20px; }
+    }
+  </style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="nav-brand" href="/th/">
+    <div class="nav-logo">M</div>
+    <div class="nav-brand-text">
+      <span>Metung</span>
+      <span>Personal Finance</span>
+    </div>
+  </a>
+  <div class="nav-links">
+    <a class="nav-link"        href="/th/">หน้าหลัก</a>
+    <a class="nav-link active" href="/th/analytics/">การวิเคราะห์</a>
+    <a class="nav-link"        href="/th/history/">รายการทั้งหมด</a>
+    <a class="nav-link"        href="/th/settings/">ตั้งค่า</a>
+  </div>
+</nav>
+
+<div class="page">
+
+  <div class="page-eyebrow">Insights · {% now "F Y" %}</div>
+  <h1 class="page-title">สรุปภาพรวม<br><em>การเงินของคุณ</em></h1>
+
+  <!-- STAT CARDS — ดึงจาก Django context -->
+  <div class="stats-row">
+    <div class="stat-card income">
+      <div class="stat-label">รายรับเดือนนี้</div>
+      <div class="stat-value" id="val-income">฿{{ total_income|floatformat:2 }}</div>
+    </div>
+    <div class="stat-card expense">
+      <div class="stat-label">รายจ่ายเดือนนี้</div>
+      <div class="stat-value" id="val-expense">฿{{ total_expense|floatformat:2 }}</div>
+    </div>
+    <div class="stat-card balance">
+      <div class="stat-label">คงเหลือสุทธิ</div>
+      <div class="stat-value" id="val-balance">฿{{ balance|floatformat:2 }}</div>
+      <div class="stat-change neu" id="val-saving">อัตราออม {{ saving_index }}%</div>
+    </div>
+  </div>
+
+  <!-- MAIN GRID -->
+  <div class="main-grid">
+    <div class="card">
+      <div class="card-title">
+        แนวโน้มรายสัปดาห์
+        <div class="chart-legend">
+          <span><span class="legend-dot" style="background:#3d7a47;"></span>รายรับ</span>
+          <span><span class="legend-dot" style="background:#b83a3a;"></span>รายจ่าย</span>
+        </div>
+      </div>
+      <div class="chart-wrapper">
+        <canvas id="flowChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">หมวดหมู่ยอดนิยม</div>
+      {% for cat in category_data %}
+      <div class="category-item">
+        <div class="cat-row">
+          <span class="cat-name">{{ cat.category }}</span>
+          <span class="cat-amount">฿{{ cat.total|floatformat:2 }}</span>
+        </div>
+        <div class="cat-bar-bg">
+          <div class="cat-bar-fill" style="width: {{ cat.percentage }}%;"></div>
+        </div>
+        <div class="cat-pct">{{ cat.percentage }}% ของรายจ่ายทั้งหมด</div>
+      </div>
+      {% empty %}
+      <p style="color:var(--text-light);font-size:13px;padding:1rem 0;">ยังไม่มีข้อมูลรายจ่าย</p>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- BOTTOM ROW -->
+  <div class="bottom-row">
+    <div class="card">
+      <div class="card-title">รายรับ-รายจ่าย รายเดือน</div>
+      <div class="monthly-wrapper">
+        <canvas id="monthChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">สรุปรายละเอียด</div>
+      <table class="summary-table">
+        {% for tx in transactions %}
+        <tr>
+          <td style="color:var(--text-mid);">{{ tx.category }}</td>
+          {% if tx.t_type == 'INCOME' %}
+            <td class="pos">+฿{{ tx.amount|floatformat:2 }}</td>
+          {% else %}
+            <td class="neg">−฿{{ tx.amount|floatformat:2 }}</td>
+          {% endif %}
+        </tr>
+        {% endfor %}
+        <tr>
+          <td style="font-weight:600;color:var(--text-dark);padding-top:15px;">คงเหลือสุทธิ</td>
+          <td class="pos" style="font-size:15px;padding-top:15px;">฿{{ balance|floatformat:2 }}</td>
+        </tr>
+      </table>
+    </div>
+  </div>
+
+  <a class="back-link" href="/th/">← กลับไปบันทึกรายการ</a>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  // ── ดึงข้อมูลจาก Django context  ──
+  const chartLabels  = {{ chart_labels|safe }};
+  const incomeData   = {{ income_series|safe }};
+  const expenseData  = {{ expense_series|safe }};
+  const monthLabels  = {{ month_labels|safe }};
+  const monthIncome  = {{ month_income|safe }};
+  const monthExpense = {{ month_expense|safe }};
+
+  Chart.defaults.font.family = 'Sarabun';
+  Chart.defaults.color = '#a08060';
+  const gridColor = 'rgba(90,62,43,0.08)';
+
+  const flowChart = new Chart(document.getElementById('flowChart'), {
+    type: 'line',
+    data: {
+      labels: chartLabels,
+      datasets: [
+        {
+          label: 'รายรับ',
+          data: incomeData,
+          borderColor: '#3d7a47',
+          backgroundColor: 'rgba(61,122,71,0.10)',
+          borderWidth: 2,
+          pointBackgroundColor: '#3d7a47',
+          pointRadius: 4, pointHoverRadius: 6,
+          fill: true, tension: 0.45,
+        },
+        {
+          label: 'รายจ่าย',
+          data: expenseData,
+          borderColor: '#b83a3a',
+          backgroundColor: 'rgba(184,58,58,0.08)',
+          borderWidth: 2,
+          pointBackgroundColor: '#b83a3a',
+          pointRadius: 4, pointHoverRadius: 6,
+          fill: true, tension: 0.45,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { display: false } },
+      scales: {
+        y: {
+          beginAtZero: true,
+          grid: { color: gridColor },
+          ticks: {
+            font: { family: "'Inter', 'Sarabun', sans-serif", size: 11 },
+            callback: v => '฿' + v.toLocaleString('th-TH')
+          }
+        },
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+      }
+    }
+  });
+
+  const monthChart = new Chart(document.getElementById('monthChart'), {
+    type: 'bar',
+    data: {
+      labels: monthLabels,
+      datasets: [
+        {
+          label: 'รายรับ',
+          data: monthIncome,
+          backgroundColor: 'rgba(61,122,71,0.75)',
+          borderRadius: 5, barPercentage: 0.55,
+        },
+        {
+          label: 'รายจ่าย',
+          data: monthExpense,
+          backgroundColor: 'rgba(184,58,58,0.70)',
+          borderRadius: 5, barPercentage: 0.55,
+        }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      animation: { duration: 400 },
+      plugins: { legend: { display: false } },
+      scales: {
+        y: {
+          beginAtZero: true,
+          grid: { color: gridColor },
+          ticks: { font: { size: 10 }, callback: v => '฿' + (v/1000).toFixed(0) + 'K' }
+        },
+        x: { grid: { display: false }, ticks: { font: { size: 11 } } }
+      }
+    }
+  });
+
+  // ── Real-time refresh ทุก 30 วิ ──
+  const fmt = n => '฿' + Number(n).toLocaleString('th-TH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+  async function refreshData() {
+    try {
+      const res = await fetch("/th/api/analytics/");
+      if (!res.ok) return;
+      const d = await res.json();
+
+      flowChart.data.labels           = d.chart_labels;
+      flowChart.data.datasets[0].data = d.income_series;
+      flowChart.data.datasets[1].data = d.expense_series;
+      flowChart.update('none');
+
+      monthChart.data.labels           = d.month_labels;
+      monthChart.data.datasets[0].data = d.month_income;
+      monthChart.data.datasets[1].data = d.month_expense;
+      monthChart.update('none');
+
+      document.getElementById('val-income').textContent  = fmt(d.total_income);
+      document.getElementById('val-expense').textContent = fmt(d.total_expense);
+      document.getElementById('val-balance').textContent = fmt(d.balance);
+      document.getElementById('val-saving').textContent  = 'อัตราออม ' + d.saving_index + '%';
+    } catch (e) {
+      console.warn('Analytics refresh error:', e);
+    }
+  }
+
+  setInterval(refreshData, 30000);
+</script>
+
+</body>
+</html>

@@ -1,0 +1,70 @@
+{% extends 'base.html' %} 
+{% load static %}
+{% load i18n %}
+{% block content %}
+<div class="max-w-4xl mx-auto p-6 space-y-8">
+    
+    <!-- ส่วนหัว: ยอดเงินสรุป (Summary Cards) -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-[#EBE7E0]">
+            <p class="text-[11px] font-bold text-gray-400 uppercase tracking-widest">ยอดคงเหลือ</p>
+            <h2 class="text-3xl font-bold text-[#3D2B1F] mt-2">฿ {{ balance }}</h2>
+        </div>
+        <div class="bg-[#FDFCFB] p-6 rounded-[2rem] shadow-sm border border-green-100">
+            <p class="text-[11px] font-bold text-green-500 uppercase tracking-widest">รายรับรวม</p>
+            <h2 class="text-3xl font-bold text-green-700 mt-2">+{{ total_income }}</h2>
+        </div>
+        <div class="bg-[#FDFCFB] p-6 rounded-[2rem] shadow-sm border border-red-100">
+            <p class="text-[11px] font-bold text-red-400 uppercase tracking-widest">รายจ่ายรวม</p>
+            <h2 class="text-3xl font-bold text-red-600 mt-2">-{{ total_expense }}</h2>
+        </div>
+    </div>
+
+    <!-- ส่วนกลาง: รายการล่าสุด -->
+    <div class="bg-[#F9F8F6] p-8 rounded-[2.5rem] shadow-sm border border-[#EBE7E0]">
+        <div class="flex justify-between items-center mb-6">
+            <h3 class="text-xl font-bold text-[#3D2B1F]">รายการล่าสุด</h3>
+            <a href="#" class="text-sm font-bold text-[#A68966] hover:underline">ดูทั้งหมด</a>
+        </div>
+        
+        <div class="space-y-4">
+            {% for t in transactions %}
+            <div class="flex justify-between items-center p-4 bg-white rounded-2xl border border-[rgba(61,43,31,0.05)]">
+                <div class="flex items-center space-x-4">
+                    <div class="w-10 h-10 rounded-full flex items-center justify-center {% if t.t_type == 'INCOME' %}bg-green-50 text-green-600{% else %}bg-red-50 text-red-600{% endif %}">
+                        {% if t.t_type == 'INCOME' %}↓{% else %}↑{% endif %}
+                    </div>
+                    <div>
+                        <p class="font-bold text-[#3D2B1F]">{{ t.category }}</p>
+                        <p class="text-[11px] text-gray-400">{{ t.created_at|date:"d M Y" }}</p>
+                    </div>
+                </div>
+                <p class="font-bold {% if t.t_type == 'INCOME' %}text-green-600{% else %}text-red-600{% endif %}">
+                    {% if t.t_type == 'INCOME' %}+{% else %}-{% endif %}{{ t.amount }}
+                </p>
+            </div>
+            {% empty %}
+            <p class="text-center text-gray-400 py-10">ยังไม่มีรายการบันทึกเลยเพื่อน เริ่มบันทึกกัน!</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- ส่วนท้าย: แจ้งเตือนหนี้ (Monthly Debt) -->
+    {% if pending_debts %}
+    <div class="bg-[#3D2B1F] p-6 rounded-[2rem] text-[#EBE7E0]">
+        <h4 class="font-bold mb-4 flex items-center">
+            <span class="mr-2">⚠️</span> อย่าลืมจ่ายนะเพื่อน!
+        </h4>
+        <ul class="space-y-2">
+            {% for debt in pending_debts %}
+            <li class="flex justify-between text-sm opacity-90">
+                <span>{{ debt.title }} (ครบกำหนด: {{ debt.due_date }})</span>
+                <span class="font-bold text-[#A68966]">คงเหลือ ฿{{ debt.remaining }}</span>
+            </li>
+            {% endfor %}
+        </ul>
+    </div>
+    {% endif %}
+
+</div>
+{% endblock %}

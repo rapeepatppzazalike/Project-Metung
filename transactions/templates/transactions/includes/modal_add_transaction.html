@@ -1,0 +1,140 @@
+<!-- Modal สำหรับเพิ่มรายการ -->
+<div id="transactionModal" class="modal-overlay">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>บันทึกรายการใหม่</h3>
+            <span class="close-icon" onclick="closeModal()">&times;</span>
+        </div>
+        <hr>
+        <form method="post">
+            {% csrf_token %}
+            <div class="form-group">
+                <label>ประเภทรายการ</label>
+                <select name="t_type" class="form-control select-custom">
+                    <option value="EXP"> รายจ่าย(เครดิต) (-)</option>
+                    <option value="INC"> รายรับ(เดบิต) (+)</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label>ชื่อรายการ / หมวดหมู่</label>
+                {{ form.category }}
+            </div>
+            
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>จำนวนเงิน (฿)</label>
+                    {{ form.amount }}
+                </div>
+                <div class="form-group">
+                    <label>ช่องทางเงิน</label>
+                    {{ form.source }}
+                </div>
+            </div>
+
+            <div class="form-group">
+    <label>ช่องทางการชำระเงิน</label>
+    <select name="payment_method" id="id_payment_method" class="form-control" onchange="toggleExtraFields()">
+        <option value="CASH">💵 เงินสด</option>
+        <option value="BANK">🏦 โอนผ่านธนาคาร</option>
+        <option value="CREDIT">💳 บัตรเครดิต</option>
+    </select>
+</div>
+
+<!-- ช่องกรอกพิเศษที่จะแสดงตามเงื่อนไข -->
+<div id="extra-payment-info" style="display: none;">
+    <div class="form-group">
+        <label id="label_name">ชื่อธนาคาร / ชื่อบัตร</label>
+        <input type="text" name="bank_or_card_name" class="form-control" placeholder="เช่น กสิกร, KTC">
+    </div>
+    <div class="form-group">
+        <label id="label_no">เลขบัญชี / เลขบัตร (4 ตัวท้าย)</label>
+        <input type="text" name="account_or_card_no" class="form-control" placeholder="xxxx">
+    </div>
+    <div class="form-group" id="slip_field">
+        <label>รหัสสลิป / เลขอ้างอิง</label>
+        <input type="text" name="reference_no" class="form-control">
+    </div>
+</div>
+
+<script>
+function toggleExtraFields() {
+    const method = document.getElementById('id_payment_method').value;
+    const extraDiv = document.getElementById('extra-payment-info');
+    const labelName = document.getElementById('label_name');
+    const labelNo = document.getElementById('label_no');
+    const slipField = document.getElementById('slip_field');
+
+    if (method === 'CASH') {
+        extraDiv.style.display = 'none';
+    } else {
+        extraDiv.style.display = 'block';
+        if (method === 'BANK') {
+            labelName.innerText = "ชื่อธนาคาร";
+            labelNo.innerText = "เลขที่บัญชี";
+            slipField.style.display = 'block';
+        } else if (method === 'CREDIT') {
+            labelName.innerText = "ธนาคารเจ้าของบัตร / ประเภทบัตร";
+            labelNo.innerText = "หมายเลขบัตร (4 ตัวท้าย)";
+            slipField.style.display = 'none'; // บัตรเครดิตอาจไม่มีสลิปโอน
+        }
+    }
+}
+</script>
+
+            <div class="modal-footer">
+                <button type="submit" class="btn-save">บันทึกข้อมูล</button>
+                <button type="button" class="btn-cancel" onclick="closeModal()">ยกเลิก</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<style>
+    .modal-overlay {
+        display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+        background: rgba(0,0,0,0.6); z-index: 9999; justify-content: center; align-items: center;
+        backdrop-filter: blur(4px);
+    }
+    .modal-content {
+        background: white; padding: 30px; border-radius: 25px; width: 90%; max-width: 450px;
+        box-shadow: 0 20px 50px rgba(0,0,0,0.3); animation: slideUp 0.3s ease;
+    }
+    @keyframes slideUp { from { transform: translateY(20px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+    
+    .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .modal-header h3 { margin: 0; color: #4a3f35; }
+    .close-icon { cursor: pointer; font-size: 24px; color: #999; }
+
+    .form-group { margin-bottom: 15px; }
+    .form-group label { display: block; font-size: 0.9rem; color: #666; margin-bottom: 5px; }
+    .form-control { 
+        width: 100%; padding: 12px; border-radius: 12px; border: 1.5px solid #eee; 
+        box-sizing: border-box; font-family: 'Sarabun', sans-serif;
+    }
+    .form-control:focus { border-color: #d99a6c; outline: none; }
+    
+    .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+
+    .modal-footer { margin-top: 25px; display: flex; gap: 12px; }
+    .btn-save { 
+        background: #4a3f35; color: white; border: none; padding: 12px; 
+        border-radius: 12px; cursor: pointer; flex: 2; font-weight: 600; transition: 0.2s;
+    }
+    .btn-save:hover { background: #362d26; }
+    .btn-cancel { 
+        background: #f5f5f5; color: #666; border: none; padding: 12px; 
+        border-radius: 12px; cursor: pointer; flex: 1; transition: 0.2s;
+    }
+</style>
+
+<script>
+    function openModal() { document.getElementById('transactionModal').style.display = 'flex'; }
+    function closeModal() { document.getElementById('transactionModal').style.display = 'none'; }
+    
+    // ปิดเมื่อคลิกนอก Modal
+    window.onclick = function(event) {
+        let modal = document.getElementById('transactionModal');
+        if (event.target == modal) { closeModal(); }
+    }
+</script>

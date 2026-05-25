@@ -1,0 +1,619 @@
+{% extends "base.html" %}
+{% load humanize %}
+{% load i18n %}
+
+{% block content %}
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+
+:root {
+  --br:    #3D2B1F;
+  --bm:    #6B4226;
+  --ba:    #A68966;
+  --bl:    #C4956A;
+  --cream: #F2EBD9;
+  --tp:    #2C1A0E;
+  --ts:    #7A5C44;
+  --tm:    #A8896E;
+  --green: #4A7C59;
+  --gl:    #E8F3EC;
+  --red:   #C0392B;
+  --rl:    #FAEAEA;
+  --brd:   rgba(107,66,38,0.15);
+  --brds:  rgba(107,66,38,0.25);
+}
+
+body { background: #F5F0E8; }
+
+.receipt-page {
+  max-width: 640px;
+  margin: 2rem auto;
+  padding: 0 1.25rem 4rem;
+  font-family: 'Sarabun', sans-serif;
+}
+
+/* ── TOPBAR ── */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1.5rem;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.topbar-left {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--tm);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.topbar-left::before {
+  content: '';
+  display: block;
+  width: 18px; height: 1px;
+  background: var(--ba);
+}
+
+.topbar-actions { display: flex; gap: 8px; }
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-family: 'Sarabun', sans-serif;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  border: none;
+  transition: all 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.btn-dark  { background: var(--br); color: #F5EDD8; }
+.btn-dark:hover { background: var(--bm); }
+.btn-ghost { background: transparent; color: var(--ts); border: 1px solid var(--brds); }
+.btn-ghost:hover { background: var(--cream); }
+
+/* ── RECEIPT CARD ── */
+.receipt-card {
+  background: #FDFAF5;
+  border: 1px solid var(--brd);
+  border-radius: 16px;
+  overflow: hidden;
+  animation: fadeUp 0.4s ease both;
+}
+
+/* HEADER BAND */
+.rc-header {
+  background: var(--br);
+  padding: 1.75rem 2rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  position: relative;
+  overflow: hidden;
+}
+
+.rc-header::before {
+  content: '';
+  position: absolute;
+  top: -50px; right: -50px;
+  width: 180px; height: 180px;
+  border-radius: 50%;
+  background: rgba(196,149,106,0.09);
+  pointer-events: none;
+}
+
+.rc-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 1;
+}
+
+.rc-brand-icon {
+  width: 36px; height: 36px;
+  background: var(--ba);
+  border-radius: 9px;
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Noto Serif Thai', serif;
+  font-weight: 700;
+  font-size: 16px;
+  color: var(--br);
+}
+
+.rc-brand-name {
+  font-family: 'Noto Serif Thai', serif;
+  font-size: 18px;
+  font-weight: 700;
+  color: #F5EDD8;
+}
+
+.rc-brand-sub {
+  font-size: 10px;
+  color: var(--ba);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.rc-doc-info {
+  text-align: right;
+  z-index: 1;
+}
+
+.rc-doc-label {
+  font-size: 10px;
+  color: var(--ba);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.rc-doc-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: #F5EDD8;
+  letter-spacing: 0.06em;
+}
+
+/* META ROW */
+.rc-meta {
+  background: var(--cream);
+  padding: 10px 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--brd);
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.rc-meta-item {}
+.rc-meta-label {
+  font-size: 10px;
+  color: var(--tm);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 2px;
+}
+
+.rc-meta-val {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--tp);
+  font-family: monospace;
+}
+
+/* BODY */
+.rc-body { padding: 1.75rem 2rem; }
+
+/* parties */
+.rc-parties {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.5rem;
+  margin-bottom: 1.5rem;
+  padding-bottom: 1.25rem;
+  border-bottom: 1px solid var(--brd);
+}
+
+.party-label {
+  font-size: 10px;
+  color: var(--tm);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.party-name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--tp);
+}
+
+.party-sub {
+  font-size: 11.5px;
+  color: var(--ts);
+  margin-top: 2px;
+}
+
+/* table */
+.rc-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  margin-bottom: 1.25rem;
+}
+
+.rc-table thead tr {
+  background: var(--cream);
+}
+
+.rc-table th {
+  padding: 8px 10px;
+  text-align: left;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--tm);
+  border-bottom: 1px solid var(--brd);
+}
+
+.rc-table th:last-child { text-align: right; }
+
+.rc-table td {
+  padding: 12px 10px;
+  border-bottom: 1px solid rgba(107,66,38,0.07);
+  vertical-align: top;
+  color: var(--tp);
+}
+
+.rc-table td:last-child { text-align: right; font-weight: 600; }
+
+.item-name { font-weight: 600; color: var(--tp); }
+.item-sub  { font-size: 11px; color: var(--tm); margin-top: 2px; }
+
+.cat-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 600;
+  background: var(--cream);
+  color: var(--ba);
+  border: 1px solid var(--brds);
+}
+
+.type-pill {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 100px;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.type-pill.income  { background: var(--gl); color: var(--green); }
+.type-pill.expense { background: var(--rl); color: var(--red); }
+
+/* totals */
+.rc-totals {
+  margin-left: auto;
+  max-width: 280px;
+  margin-bottom: 1.5rem;
+}
+
+.total-line {
+  display: flex;
+  justify-content: space-between;
+  padding: 7px 0;
+  font-size: 13px;
+  color: var(--ts);
+  border-bottom: 1px dashed rgba(107,66,38,0.18);
+}
+
+.total-line:last-of-type { border-bottom: none; }
+
+.total-final {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 11px 14px;
+  margin-top: 8px;
+  background: var(--br);
+  border-radius: 10px;
+}
+
+.total-final-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--bl);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.total-final-val {
+  font-family: 'Noto Serif Thai', serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: #F5EDD8;
+}
+
+/* extra info */
+.rc-extra {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--brd);
+  font-size: 12.5px;
+}
+
+.extra-label {
+  font-size: 10px;
+  color: var(--tm);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+
+.extra-val { font-weight: 600; color: var(--tp); }
+
+/* signature */
+.rc-sig {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 2.5rem;
+  padding: 1.25rem 2rem;
+  border-top: 1px solid var(--brd);
+}
+
+.sig-box { text-align: center; }
+
+.sig-line {
+  border-top: 1px solid var(--brds);
+  padding-top: 8px;
+  margin-top: 3rem;
+}
+
+.sig-label  { font-size: 11.5px; color: var(--tm); }
+.sig-sublbl { font-size: 10px; color: var(--ba); letter-spacing: 0.06em; margin-top: 2px; }
+
+/* footer */
+.rc-footer {
+  background: var(--cream);
+  border-top: 1px dashed rgba(107,66,38,0.22);
+  padding: 1rem 2rem;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+}
+
+.rc-footer-note {
+  font-size: 11px;
+  color: var(--tm);
+  line-height: 1.6;
+}
+
+.rc-footer-brand {
+  text-align: right;
+  flex-shrink: 0;
+}
+
+.rc-footer-brand-name {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ba);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.rc-footer-date { font-size: 10px; color: var(--ba); margin-top: 2px; }
+
+/* ── ACTIONS ── */
+.action-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 1.25rem;
+}
+
+.action-row .btn { flex: 1; justify-content: center; padding: 13px 16px; }
+
+/* ── ANIMATION ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ── PRINT ── */
+@media print {
+  body            { background: white; }
+  .topbar         { display: none; }
+  .action-row     { display: none; }
+  .receipt-page   { padding: 0; margin: 0; max-width: 100%; }
+  .receipt-card   { border: none; border-radius: 0; box-shadow: none; animation: none; }
+}
+
+/* ── RESPONSIVE ── */
+@media (max-width: 580px) {
+  .rc-body    { padding: 1.25rem; }
+  .rc-header  { padding: 1.25rem; flex-direction: column; align-items: flex-start; gap: 12px; }
+  .rc-doc-info { text-align: left; }
+  .rc-meta    { padding: 10px 1.25rem; }
+  .rc-parties { grid-template-columns: 1fr; gap: 1rem; }
+  .rc-extra   { grid-template-columns: 1fr; }
+  .rc-sig     { padding: 1rem 1.25rem; gap: 1.5rem; }
+  .rc-footer  { padding: 1rem 1.25rem; flex-direction: column; align-items: flex-start; }
+  .action-row { flex-direction: column; }
+}
+</style>
+
+<div class="receipt-page">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="topbar-left">ใบสำคัญรับเงิน</div>
+    <div class="topbar-actions">
+      <button class="btn btn-dark" onclick="window.print()">🖨 พิมพ์</button>
+      <a href="{% url 'index' %}" class="btn btn-ghost">← กลับ</a>
+    </div>
+  </div>
+
+  <!-- RECEIPT CARD -->
+  <div class="receipt-card">
+
+    <!-- HEADER -->
+    <div class="rc-header">
+      <div class="rc-brand">
+        <div class="rc-brand-icon">M</div>
+        <div>
+          <div class="rc-brand-name">Metung</div>
+          <div class="rc-brand-sub">Personal Finance</div>
+        </div>
+      </div>
+      <div class="rc-doc-info">
+        <div class="rc-doc-label">ประเภทเอกสาร</div>
+        <div class="rc-doc-title">ใบสำคัญรับเงิน</div>
+        <div style="font-size:10px;color:var(--ba);letter-spacing:0.06em;margin-top:2px;">Official Receipt</div>
+      </div>
+    </div>
+
+    <!-- META -->
+    <div class="rc-meta">
+      <div class="rc-meta-item">
+        <div class="rc-meta-label">เลขที่เอกสาร / No.</div>
+        <div class="rc-meta-val">RCP-{{ today|date:"Y" }}-{{ t.id|stringformat:"06d" }}</div>
+      </div>
+      <div class="rc-meta-item">
+        <div class="rc-meta-label">วันที่บันทึก</div>
+        <div class="rc-meta-val">{{ t.created_at|date:"d/m/Y" }}</div>
+      </div>
+      <div class="rc-meta-item">
+        <div class="rc-meta-label">เวลา</div>
+        <div class="rc-meta-val">{{ t.created_at|date:"H:i" }} น.</div>
+      </div>
+      <div class="rc-meta-item">
+        <div class="rc-meta-label">วันที่ออกใบเสร็จ</div>
+        <div class="rc-meta-val">{{ today|date:"d/m/Y" }}</div>
+      </div>
+    </div>
+
+    <!-- BODY -->
+    <div class="rc-body">
+
+      <!-- PARTIES -->
+      <div class="rc-parties">
+        <div>
+          <div class="party-label">ผู้ชำระเงิน / Payer</div>
+          <div class="party-name">{{ t.user.get_full_name|default:t.user.username }}</div>
+          <div class="party-sub">สมาชิก Metung</div>
+        </div>
+        <div>
+          <div class="party-label">ผู้รับเงิน / Payee</div>
+          <div class="party-name">
+            {% if t.recipient %}{{ t.recipient }}{% else %}ระบบ Metung{% endif %}
+          </div>
+          <div class="party-sub">Personal Finance Management</div>
+        </div>
+      </div>
+
+      <!-- TABLE -->
+      <table class="rc-table">
+        <thead>
+          <tr>
+            <th style="width:40%;">รายการ / Description</th>
+            <th style="width:20%;text-align:center;">หมวด</th>
+            <th style="width:15%;text-align:center;">ประเภท</th>
+            <th style="width:25%;">จำนวนเงิน (฿)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <div class="item-name">{{ t.category }}</div>
+              <div class="item-sub">{{ t.created_at|date:"d M Y · H:i" }} น.</div>
+              {% if t.note %}<div class="item-sub">{{ t.note }}</div>{% endif %}
+            </td>
+            <td style="text-align:center;">
+              <span class="cat-pill">{{ t.category }}</span>
+            </td>
+            <td style="text-align:center;">
+              {% if t.t_type == 'INCOME' %}
+                <span class="type-pill income">รายรับ</span>
+              {% else %}
+                <span class="type-pill expense">รายจ่าย</span>
+              {% endif %}
+            </td>
+            <td>{{ t.amount|floatformat:2|intcomma }}</td>
+          </tr>
+          <!-- แถว padding เพื่อความสวยงาม -->
+          <tr><td colspan="4" style="padding:6px;border-bottom:none;"></td></tr>
+        </tbody>
+      </table>
+
+      <!-- TOTALS -->
+      <div class="rc-totals">
+        <div class="total-line">
+          <span>ยอดก่อนภาษี / Sub-total</span>
+          <span>฿{{ t.amount|floatformat:2|intcomma }}</span>
+        </div>
+        <div class="total-line">
+          <span>ภาษีมูลค่าเพิ่ม / VAT (0%)</span>
+          <span>฿0.00</span>
+        </div>
+        <div class="total-final">
+          <span class="total-final-label">ยอดรวมทั้งสิ้น</span>
+          <span class="total-final-val">฿{{ t.amount|floatformat:2|intcomma }}</span>
+        </div>
+      </div>
+
+      <!-- EXTRA INFO -->
+      {% if t.payment_method or t.source %}
+      <div class="rc-extra">
+        {% if t.payment_method %}
+        <div>
+          <div class="extra-label">ช่องทางการชำระเงิน</div>
+          <div class="extra-val">{{ t.payment_method }}</div>
+        </div>
+        {% endif %}
+        {% if t.source %}
+        <div>
+          <div class="extra-label">แหล่งที่มา / Source</div>
+          <div class="extra-val">{{ t.source }}</div>
+        </div>
+        {% endif %}
+      </div>
+      {% endif %}
+
+    </div><!-- /rc-body -->
+
+    <!-- SIGNATURE -->
+    <div class="rc-sig">
+      <div class="sig-box">
+        <div class="sig-line">
+          <div class="sig-label">ลายมือชื่อผู้ชำระเงิน</div>
+          <div class="sig-sublbl">Authorized Payer</div>
+        </div>
+      </div>
+      <div class="sig-box">
+        <div class="sig-line">
+          <div class="sig-label">ลายมือชื่อผู้รับเงิน</div>
+          <div class="sig-sublbl">Authorized Receiver</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- FOOTER -->
+    <div class="rc-footer">
+      <div class="rc-footer-note">
+        เอกสารนี้ออกโดยระบบ Metung โดยอัตโนมัติ<br>
+        <span style="font-family:monospace;font-size:10px;">REF: RCP-{{ today|date:"Y" }}-{{ t.id|stringformat:"06d" }} · {{ today|date:"d/m/Y H:i" }} น.</span>
+      </div>
+      <div class="rc-footer-brand">
+        <div class="rc-footer-brand-name">Metung · 2026</div>
+        <div class="rc-footer-date">Personal Finance</div>
+      </div>
+    </div>
+
+  </div><!-- /receipt-card -->
+
+  <!-- ACTIONS -->
+  <div class="action-row">
+    <button class="btn btn-dark" onclick="window.print()">🖨 พิมพ์ใบเสร็จ</button>
+    <a href="{% url 'transaction_history' %}" class="btn btn-ghost">ประวัติรายการ</a>
+    <a href="{% url 'index' %}" class="btn btn-ghost">← หน้าหลัก</a>
+  </div>
+
+</div>
+
+{% endblock %}

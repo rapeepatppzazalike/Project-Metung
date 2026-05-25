@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metung — โปรแกรมบัญชีส่วนตัว Smart Money Tracking</title>
+<meta name="description" content="Metung บันทึกรายรับ-รายจ่าย คำนวณค่าเฉลี่ยต่อวัน ออกใบเสร็จ และติดตามหนี้สิน ง่ายกว่าที่คิด">
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700;800&family=Noto+Serif+Thai:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --br:   #3D2B1F;
+  --bm:   #6B4226;
+  --ba:   #A68966;
+  --bl:   #C4956A;
+  --cr:   #F2EBD9;
+  --bg:   #F5F0E8;
+  --sf:   #FDFAF5;
+  --tp:   #2C1A0E;
+  --ts:   #7A5C44;
+  --tm:   #A8896E;
+  --gr:   #4A7C59;
+  --grl:  #E8F3EC;
+  --rd:   #C0392B;
+  --am:   #D4800A;
+  --bd:   rgba(107,66,38,0.13);
+  --bds:  rgba(107,66,38,0.25);
+  --shadow: 0 8px 40px rgba(61,43,31,0.10);
+}
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'Sarabun', sans-serif;
+  background: var(--bg);
+  color: var(--tp);
+  line-height: 1.6;
+}
+
+/* ── NAV ── */
+.nav {
+  position: sticky; top: 0; z-index: 100;
+  background: var(--br);
+  height: 64px;
+  display: flex; align-items: center;
+  padding: 0 2rem;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.15);
+}
+
+.nav-brand {
+  display: flex; align-items: center; gap: 10px;
+  text-decoration: none; margin-right: auto;
+}
+
+.nav-logo {
+  width: 38px; height: 38px; border-radius: 9px;
+  background: var(--bl);
+  display: flex; align-items: center; justify-content: center;
+  font-family: 'Noto Serif Thai', serif;
+  font-weight: 800; font-size: 18px; color: var(--br);
+}
+
+.nav-name {
+  font-family: 'Noto Serif Thai', serif;
+  font-size: 18px; font-weight: 700; color: #F5EDD8;
+}
+
+.nav-tagline {
+  font-size: 10px; color: var(--bl); letter-spacing: 0.1em;
+  text-transform: uppercase; display: block; margin-top: 1px;
+}
+
+.nav-links {
+  display: flex; align-items: center; gap: 4px; list-style: none;
+}
+
+.nav-links a {
+  padding: 7px 13px; border-radius: 8px;
+  color: rgba(245,237,216,0.75); text-decoration: none;
+  font-size: 13.5px; transition: all 0.15s;
+}
+
+.nav-links a:hover { background: rgba(255,255,255,0.09); color: #F5EDD8; }
+
+.nav-cta {
+  margin-left: 12px;
+  padding: 8px 18px; border-radius: 8px;
+  background: var(--bl); color: var(--br);
+  font-weight: 700; font-size: 13.5px;
+  text-decoration: none; transition: background 0.15s;
+}
+
+.nav-cta:hover { background: var(--ba); color: #fff; }
+
+/* ── HERO ── */
+.hero {
+  background: var(--br);
+  padding: 6rem 2rem 5rem;
+  text-align: center;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero::before {
+  content: '';
+  position: absolute; inset: 0;
+  background:
+    radial-gradient(ellipse 60% 50% at 50% 100%, rgba(196,149,106,0.12) 0%, transparent 70%),
+    radial-gradient(ellipse 80% 40% at 20% 0%, rgba(196,149,106,0.07) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.hero-badge {
+  display: inline-flex; align-items: center; gap: 6px;
+  background: rgba(196,149,106,0.15); border: 1px solid rgba(196,149,106,0.3);
+  color: var(--bl); padding: 6px 16px; border-radius: 100px;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.1em;
+  text-transform: uppercase; margin-bottom: 1.75rem;
+}
+
+.hero-badge .dot {
+  width: 6px; height: 6px; border-radius: 50%;
+  background: var(--bl);
+  box-shadow: 0 0 6px var(--bl);
+}
+
+.hero h1 {
+  font-family: 'Noto Serif Thai', serif;
+  font-size: clamp(36px, 6vw, 64px);
+  font-weight: 800; line-height: 1.15;
+  color: #F5EDD8; margin-bottom: 1.25rem;
+}
+
+.hero h1 em {
+  font-style: italic; color: var(--bl);
+}
+
+.hero-desc {
+  font-size: 17px; color: rgba(245,237,216,0.65);
+  line-height: 1.8; max-width: 560px; margin: 0 auto 2.5rem;
+}
+
+.hero-actions {
+  display: flex; align-items: center; justify-content: center;
+  gap: 12px; flex-wrap: wrap;
+}
+
+.btn-hero-primary {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 15px 32px; background: var(--bl); color: var(--br);
+  border-radius: 12px; font-size: 15px; font-weight: 800;
+  text-decoration: none; transition: all 0.2s;
+  box-shadow: 0 6px 24px rgba(196,149,106,0.3);
+  letter-spacing: 0.02em;
+}
+
+.btn-hero-primary:hover {
+  background: #d4a870; transform: translateY(-2px);
+  box-shadow: 0 10px 32px rgba(196,149,106,0.4);
+}
+
+.btn-hero-secondary {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 15px 28px; background: transparent;
+  color: rgba(245,237,216,0.85); border: 1.5px solid rgba(245,237,216,0.25);
+  border-radius: 12px; font-size: 15px; font-weight: 600;
+  text-decoration: none; transition: all 0.2s;
+}
+
+.btn-hero-secondary:hover {
+  background: rgba(255,255,255,0.08);
+  border-color: rgba(245,237,216,0.5);
+}
+
+/* hero stats */
+.hero-stats {
+  display: flex; align-items: center; justify-content: center;
+  gap: 2rem; margin-top: 3.5rem; flex-wrap: wrap;
+}
+
+.hero-stat { text-align: center; }
+
+.hero-stat-val {
+  font-family: 'Noto Serif Thai', serif;
+  font-size: 28px; font-weight: 800; color: #F5EDD8; line-height: 1;
+}
+
+.hero-stat-lbl {
+  font-size: 12px; color: var(--bl);
+  letter-spacing: 0.06em; margin-top: 4px;
+}
+
+.hero-stat-div {
+  width: 1px; height: 40px;
+  background: rgba(196,149,106,0.25);
+}
+
+/* ── SECTION SHARED ── */
+.section { padding: 5rem 2rem; }
+.section-inner { max-width: 1140px; margin: 0 auto; }
+
+.section-eyebrow {
+  font-size: 11px; font-weight: 700; letter-spacing: 0.18em;
+  text-transform: uppercase; color: var(--ba);
+  display: flex; align-items: center; gap: 10px;
+  margin-bottom: 1rem;
+}
+
+.section-eyebrow::before {
+  content: ''; display: block; width: 24px; height: 1.5px;
+  background: var(--ba);
+}
+
+.section-title {
+  font-family: 'Noto Serif Thai', serif;
+  font-size: clamp(26px, 4vw, 40px); font-weight: 800;
+  color: var(--br); line-height: 1.2; margin-bottom: 0.75rem;
+}
+
+.section-title em { font-style: italic; color: var(--ba); }
+
+.section-desc {
+  font-size: 15px; color: var(--ts); line-height: 1.8;
+  max-width: 520px;
+}
+
+/* ── FEATURES ── */
+.features-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.25rem; margin-top: 3rem;
+}
+
+.feature-card {
+  background: var(--sf); border: 1px solid var(--bd);
+  border-radius: 18px; padding: 1.75rem;
+  transition: transform 0.2s, box-shadow 0.2s;
+  position: relative; overflow: hidden;
+}
+
+.feature-card::before {
+  content: '';
+  position: absolute; top: 0; left: 0;
+  width: 4px; height: 100%;
+  background: var(--bl); border-radius: 18px 0 0 18px;
+  opacity: 0; transition: opacity 0.2s;
+}
+
+.feature-card:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgba(61,43,31,0.10);
+}
+
+.feature-card:hover::before { opacity: 1; }
+
+.feature-icon {
+  font-size: 28px; margin-bottom: 1rem;
+  width: 52px; height: 52px; border-radius: 14px;
+  background: var(--cr); display: flex; align-items: center; justify-content: center;
+}
+
+.feature-title {
+  font-family: 'Noto Serif Thai', serif;
+  font-size: 17px; font-weight: 700; color: var(--br); margin-bottom: 6px;
+}
+
+.feature-desc { font-size: 13.5px; color: var(--ts); line-height: 1.7; }
+
+/* ── HOW IT WORKS ── */
+.how-section { background: var(--br); }
+
+.how-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 2rem; margin-top: 3rem;
+}
+
+.how-step { text-align: center; position: relative; }
+
+.how-step::after {
+  content: '→';
+  position: absolute; top: 26px; right: -1rem;
+  color: rgba(196,149,106,0.3); font-size: 20px;
+}
+
+.how-step:last-child::after { display: none; }
+
+.how-num {
+  width: 52px; height: 52px; border-radius: 50%;
+  background: rgba(196,149,106,0.15);
+  border: 2px solid rgba(196,149,106,0.3);
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 1rem;
+  font-family: 'Noto Serif Thai', serif;
+  font-size: 20px; font-weight: 800; color: var(--bl);
+}
+
+.how-title {
+  font-family: 'Noto Serif Thai', serif;
+  font-size: 16px; font-weight: 700; color: #F5EDD8; margin-bottom: 8px;
+}
+
+.how-desc { font-size: 13px; color: rgba(245,237,216,0.55); line-height: 1.7; }
+
+/* ── PRICING ── */
+.pricing-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.25rem; margin-top: 3rem; max-width: 800px; margin-left: auto; margin-right: auto;
+}
+
+.pricing-card {
+  background: var(--sf); border: 1px solid var(--bd);
+  border-radius: 20px; padding: 2rem;
+  position: relative; overflow: hidden;
+  transition: transform 0.2s, box-shadow 0.2s;
+}
+
+.pricing-card.featured {
+  background: var(--br); border-color: transparent;
+  color: #F5EDD8;
+  box-shadow: 0 12px 48px rgba(61,43,31,0.2);
+}
+
+.pricing-card:hover { transform: translateY(-4px); }
+
+.pricing-badge {
+  display: inline-block;
+  background: var(--bl); color: var(--br);
+  padding: 4px 12px; border-radius: 100px;
+  font-size: 11px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; margin-bottom: 1rem;
+}
+
+.pricing-name {
+  font-family: 'Noto Serif Thai', serif;
+  font-size: 20px; font-weight: 800; margin-bottom: 6px;
+}
+
+.pricing-price {
+  font-family: 'Noto Serif Thai', serif;
+  font-size: 40px; font-weight: 800; line-height: 1;
+  margin-bottom: 4px;
+}
+
+.pricing-price span { font-size: 16px; font-weight: 400; }
+.pricing-period { font-size: 13px; margin-bottom: 1.5rem; opacity: 0.6; }
+
+.pricing-features { list-style: none; display: flex; flex-direction: column; gap: 10px; margin-bottom: 1.75rem; }
+.pricing-features li { display: flex; align-items: center; gap: 8px; font-size: 13.5px; }
+.pricing-features li::before { content: '✓'; font-weight: 700; color: var(--gr); flex-shrink: 0; }
+.pricing-card.featured .pricing-features li::before { color: var(--bl); }
+
+.btn-pricing {
+  display: block; width: 100%; padding: 13px;
+  border-radius: 11px; font-size: 14px; font-weight: 700;
+  text-align: center; text-decoration: none; transition: all 0.15s;
+}
+
+.btn-pricing.outline {
+  border: 1.5px solid var(--bds); color: var(--br);
+  background: transparent;
+}
+
+.btn-pricing.outline:hover { background: var(--cr); }
+
+.btn-pricing.solid {
+  background: var(--bl); color: var(--br); border: none;
+}
+
+.btn-pricing.solid:hover { background: #d4a870; transform: translateY(-1px); }
+
+/* ── TESTIMONIALS ── */
+.testi-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+  gap: 1.25rem; margin-top: 3rem;
+}
+
+.testi-card {
+  background: var(--sf); border: 1px solid var(--bd);
+  border-radius: 16px; padding: 1.5rem;
+}
+
+.testi-stars { color: var(--am); font-size: 14px; margin-bottom: 10px; }
+.testi-text { font-size: 14px; color: var(--ts); line-height: 1.75; margin-bottom: 1rem; font-style: italic; }
+
+.testi-author { display: flex; align-items: center; gap: 10px; }
+
+.testi-avatar {
+  width: 36px; height: 36px; border-radius: 50%;
+  background: var(--cr); display: flex; align-items: center; justify-content: center;
+  font-weight: 700; font-size: 14px; color: var(--br); flex-shrink: 0;
+}
+
+.testi-name { font-size: 13px; font-weight: 700; color: var(--br); }
+.testi-role { font-size: 11.5px; color: var(--tm); }
+
+/* ── CTA BAND ── */
+.cta-band {
+  background: var(--br); padding: 5rem 2rem; text-align: center;
+  position: relative; overflow: hidden;
+}
+
+.cta-band::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse 70% 60% at 50% 100%, rgba(196,149,106,0.12) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.cta-band h2 {
+  font-family: 'Noto Serif Thai', serif;
+  font-size: clamp(28px, 5vw, 48px); font-weight: 800;
+  color: #F5EDD8; margin-bottom: 1rem; line-height: 1.2; position: relative;
+}
+
+.cta-band h2 em { color: var(--bl); font-style: italic; }
+.cta-band p { font-size: 15px; color: rgba(245,237,216,0.6); margin-bottom: 2rem; position: relative; }
+
+/* ── FOOTER ── */
+footer {
+  background: #2A1C12; padding: 3rem 2rem 2rem;
+  color: rgba(245,237,216,0.5);
+}
+
+.footer-inner {
+  max-width: 1140px; margin: 0 auto;
+  display: grid; grid-template-columns: 2fr 1fr 1fr 1fr;
+  gap: 2rem; margin-bottom: 2rem;
+}
+
+.footer-brand-logo {
+  display: flex; align-items: center; gap: 10px; margin-bottom: 1rem;
+}
+
+.footer-logo-icon {
+  width: 34px; height: 34px; border-radius: 8px;
+  background: var(--bl); display: flex; align-items: center; justify-content: center;
+  font-family: 'Noto Serif Thai', serif; font-weight: 800; font-size: 16px; color: var(--br);
+}
+
+.footer-brand-name {
+  font-family: 'Noto Serif Thai', serif; font-size: 17px;
+  font-weight: 700; color: #F5EDD8;
+}
+
+.footer-brand-desc { font-size: 13px; line-height: 1.7; }
+
+.footer-col-title {
+  font-size: 12px; font-weight: 700; letter-spacing: 0.1em;
+  text-transform: uppercase; color: var(--bl); margin-bottom: 1rem;
+}
+
+.footer-links { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+.footer-links a { color: rgba(245,237,216,0.5); text-decoration: none; font-size: 13px; transition: color 0.15s; }
+.footer-links a:hover { color: #F5EDD8; }
+
+.footer-bottom {
+  max-width: 1140px; margin: 0 auto;
+  padding-top: 1.5rem; border-top: 1px solid rgba(255,255,255,0.06);
+  display: flex; align-items: center; justify-content: space-between;
+  font-size: 12px; flex-wrap: wrap; gap: 8px;
+}
+
+/* ── ANIMATIONS ── */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.fade-up { animation: fadeUp 0.6s ease both; }
+.delay-1 { animation-delay: 0.1s; }
+.delay-2 { animation-delay: 0.2s; }
+.delay-3 { animation-delay: 0.3s; }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 900px) {
+  .footer-inner { grid-template-columns: 1fr 1fr; }
+  .how-step::after { display: none; }
+}
+
+@media (max-width: 640px) {
+  .nav-links, .nav-cta { display: none; }
+  .hero { padding: 4rem 1.25rem 3rem; }
+  .section { padding: 3.5rem 1.25rem; }
+  .footer-inner { grid-template-columns: 1fr; }
+  .hero-stat-div { display: none; }
+  .hero-stats { gap: 1.5rem; }
+  .cta-band { padding: 3.5rem 1.25rem; }
+}
+</style>
+</head>
+<body>
+
+<nav class="nav">
+  <a href="#" class="nav-brand">
+    <div class="nav-logo">M</div>
+    <div>
+      <div class="nav-name">Metung</div>
+      <span class="nav-tagline">Smart Money Tracking</span>
+    </div>
+  </a>
+  <ul class="nav-links">
+    <li><a href="#features">ฟีเจอร์</a></li>
+    <li><a href="#how">วิธีใช้</a></li>
+    <li><a href="#pricing">ราคา</a></li>
+    <li><a href="#reviews">รีวิว</a></li>
+    <li><a href="{% url 'about' %}">เกี่ยวกับเรา</a></li>
+  </ul>
+  <a href="{% url 'register' %}" class="nav-cta">เริ่มใช้ฟรี →</a>
+</nav>
+
+<section class="hero">
+  <div class="hero-badge fade-up">
+    <span class="dot"></span>
+    ระบบบัญชีส่วนตัวที่ใช้งานง่ายที่สุด
+  </div>
+  <h1 class="fade-up delay-1">
+    จัดการเงิน<em>ง่ายกว่า</em><br>
+    ที่เคยคิด
+  </h1>
+  <p class="hero-desc fade-up delay-2">
+    บันทึกรายรับ–รายจ่าย คำนวณค่าเฉลี่ยต่อวัน ออกใบเสร็จ
+    และติดตามหนี้สินได้ในที่เดียว ไม่ต้องใช้ Excel อีกต่อไป
+  </p>
+  <div class="hero-actions fade-up delay-3">
+    <a href="{% url 'register' %}" class="btn-hero-primary">🚀 เริ่มใช้งานฟรี</a>
+    <a href="#how" class="btn-hero-secondary">ดูวิธีการใช้งาน</a>
+  </div>
+  <div class="hero-stats fade-up delay-3">
+    <div class="hero-stat">
+      <div class="hero-stat-val">100%</div>
+      <div class="hero-stat-lbl">ใช้งานฟรี</div>
+    </div>
+    <div class="hero-stat-div"></div>
+    <div class="hero-stat">
+      <div class="hero-stat-val">&lt; 1 นาที</div>
+      <div class="hero-stat-lbl">ตั้งค่าเสร็จ</div>
+    </div>
+    <div class="hero-stat-div"></div>
+    <div class="hero-stat">
+      <div class="hero-stat-val">ทุกอุปกรณ์</div>
+      <div class="hero-stat-lbl">มือถือ / คอม</div>
+    </div>
+    <div class="hero-stat-div"></div>
+    <div class="hero-stat">
+      <div class="hero-stat-val">LINE</div>
+      <div class="hero-stat-lbl">แจ้งเตือนได้</div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="features">
+  <div class="section-inner">
+    <div class="section-eyebrow">ฟีเจอร์ครบ</div>
+    <h2 class="section-title">ทุกอย่างที่ต้องการ<br><em>อยู่ในที่เดียว</em></h2>
+    <p class="section-desc">ออกแบบมาสำหรับคนที่ต้องการจัดการเงินส่วนตัวอย่างจริงจัง ไม่ใช่แค่จดตัวเลข</p>
+
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">📊</div>
+        <div class="feature-title">Dashboard รายรับ–รายจ่าย</div>
+        <div class="feature-desc">เห็นภาพรวมการเงินทั้งหมดในหน้าเดียว ยอดสะสม รายรับ ค่าใช้จ่าย และยอดคงเหลือแบบ real-time</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🧮</div>
+        <div class="feature-title">คำนวณค่าเฉลี่ยต่อวัน</div>
+        <div class="feature-desc">รู้ว่าวันนึงใช้เงินไปเท่าไหร่โดยเฉลี่ย ช่วยวางแผนและควบคุมค่าใช้จ่ายได้ง่ายขึ้น</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🧾</div>
+        <div class="feature-title">ออกใบเสร็จอัตโนมัติ</div>
+        <div class="feature-desc">สร้างใบสำคัญรับเงินสวยงามได้ทันที พร้อมพิมพ์หรือบันทึก PDF ทุกรายการ</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">💳</div>
+        <div class="feature-title">ติดตามหนี้สิน</div>
+        <div class="feature-desc">จัดการหนี้ผ่อนรถ ผ่อนบ้าน บัตรเครดิต พร้อม progress bar และแจ้งเตือนครบกำหนด</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📅</div>
+        <div class="feature-title">รายงานรายเดือน</div>
+        <div class="feature-desc">สรุปค่าใช้จ่ายแยกหมวดหมู่ รู้ว่าเดือนนี้จ่ายอะไรมากที่สุด เพื่อปรับพฤติกรรมการใช้เงิน</div>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🔔</div>
+        <div class="feature-title">แจ้งเตือน LINE</div>
+        <div class="feature-desc">เชื่อมต่อ LINE OA รับการแจ้งเตือนหนี้ถึงกำหนด และสรุปรายรับ–รายจ่ายประจำวัน</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section how-section" id="how">
+  <div class="section-inner">
+    <div class="section-eyebrow" style="color:var(--bl);">ง่ายมาก</div>
+    <h2 class="section-title" style="color:#F5EDD8;">เริ่มต้นใน<em>4 ขั้นตอน</em></h2>
+    <p class="section-desc" style="color:rgba(245,237,216,0.55);">ไม่ต้องติดตั้งโปรแกรม ไม่ต้องมีความรู้บัญชี แค่เปิดเบราว์เซอร์ก็ใช้งานได้เลย</p>
+
+    <div class="how-grid">
+      <div class="how-step">
+        <div class="how-num">1</div>
+        <div class="how-title">สมัครฟรี</div>
+        <div class="how-desc">กรอกชื่อ email รหัสผ่าน เสร็จภายใน 1 นาที ไม่ต้องใช้บัตรเครดิต</div>
+      </div>
+      <div class="how-step">
+        <div class="how-num">2</div>
+        <div class="how-title">บันทึกรายการ</div>
+        <div class="how-desc">เพิ่มรายรับ–รายจ่าย เลือกหมวดหมู่ ระบุแหล่งที่มา ใช้เวลาไม่ถึง 10 วินาที</div>
+      </div>
+      <div class="how-step">
+        <div class="how-num">3</div>
+        <div class="how-title">ดู Dashboard</div>
+        <div class="how-desc">เห็นภาพรวมทันที ยอดสะสม ค่าเฉลี่ยต่อวัน และกราฟการใช้จ่าย</div>
+      </div>
+      <div class="how-step">
+        <div class="how-num">4</div>
+        <div class="how-title">วางแผนการเงิน</div>
+        <div class="how-desc">ตั้งเป้าหมายออม ติดตามหนี้สิน รับแจ้งเตือน LINE ครบจบในที่เดียว</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="pricing" style="background:var(--sf);">
+  <div class="section-inner" style="text-align:center;">
+    <div class="section-eyebrow" style="justify-content:center;">ราคา</div>
+    <h2 class="section-title">เริ่มต้น<em>ฟรี</em> ขยายเมื่อพร้อม</h2>
+    <p class="section-desc" style="margin:0 auto;">ไม่มีค่าธรรมเนียมซ่อนเร้น ยกเลิกได้ทุกเมื่อ</p>
+
+    <div class="pricing-grid">
+      <div class="pricing-card">
+        <div class="pricing-name" style="color:var(--br);">Free</div>
+        <div class="pricing-price" style="color:var(--br);">฿0 <span>/ เดือน</span></div>
+        <div class="pricing-period" style="color:var(--tm);">ใช้ได้ตลอด ไม่หมดอายุ</div>
+        <ul class="pricing-features">
+          <li>บันทึกรายการไม่จำกัด</li>
+          <li>Dashboard รายรับ–รายจ่าย</li>
+          <li>รายงานรายเดือน</li>
+          <li>ออกใบเสร็จ</li>
+          <li>ติดตามหนี้สิน 3 รายการ</li>
+        </ul>
+        <a href="{% url 'register' %}" class="btn-pricing outline">เริ่มใช้ฟรี</a>
+      </div>
+
+      <div class="pricing-card featured">
+        <div class="pricing-badge">แนะนำ</div>
+        <div class="pricing-name">Pro</div>
+        <div class="pricing-price" style="color:#F5EDD8;">฿99 <span>/ เดือน</span></div>
+        <div class="pricing-period">หรือ ฿990/ปี (ประหยัด 2 เดือน)</div>
+        <ul class="pricing-features">
+          <li>ทุกอย่างใน Free</li>
+          <li>แจ้งเตือน LINE ไม่จำกัด</li>
+          <li>ติดตามหนี้สินไม่จำกัด</li>
+          <li>Export Excel / PDF</li>
+          <li>กราฟวิเคราะห์รายจ่าย</li>
+          <li>ตั้งเป้าหมายการออม</li>
+        </ul>
+        <a href="{% url 'register' %}" class="btn-pricing solid">ทดลองใช้ 30 วันฟรี →</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="reviews">
+  <div class="section-inner">
+    <div class="section-eyebrow">รีวิวจากผู้ใช้จริง</div>
+    <h2 class="section-title">คนที่ใช้แล้ว<em>บอกว่า...</em></h2>
+
+    <div class="testi-grid">
+      <div class="testi-card">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-text">"ใช้มาหลายแอปแต่ยังรู้สึกว่ายุ่งยาก พอมาใช้ Metung รู้สึกเหมือนมีเพื่อนช่วยดูแลเรื่องเงินเลย บันทึกง่าย ดูง่าย ไม่มีอะไรซับซ้อน"</p>
+        <div class="testi-author">
+          <div class="testi-avatar">สม</div>
+          <div>
+            <div class="testi-name">สมหญิง ท.</div>
+            <div class="testi-role">พนักงานบริษัท · กรุงเทพ</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="testi-card">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-text">"ฟีเจอร์ติดตามหนี้สินดีมาก ก่อนหน้านี้จดใน Notes มือถือแล้วงง ตอนนี้รู้ทันทีว่าเหลือผ่อนอีกเท่าไหร่ ครบกำหนดวันไหน"</p>
+        <div class="testi-author">
+          <div class="testi-avatar">นภ</div>
+          <div>
+            <div class="testi-name">นภดล ร.</div>
+            <div class="testi-role">ฟรีแลนซ์ · เชียงใหม่</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="testi-card">
+        <div class="testi-stars">★★★★★</div>
+        <p class="testi-text">"แจ้งเตือน LINE นี่ชอบมาก เดือนก่อนลืมจ่ายค่าบัตรเครดิตแต่ Metung ส่งแจ้งเตือนมาก่อน 3 วัน ช่วยได้มากจริงๆ"</p>
+        <div class="testi-author">
+          <div class="testi-avatar">กา</div>
+          <div>
+            <div class="testi-name">กานต์ ส.</div>
+            <div class="testi-role">เจ้าของร้านค้า · ขอนแก่น</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="cta-band">
+  <h2>พร้อมจัดการเงิน<br><em>อย่างจริงจัง</em>แล้วหรือยัง?</h2>
+  <p>เริ่มต้นฟรี ไม่ต้องใช้บัตรเครดิต ไม่มีสัญญาผูกมัด</p>
+  <div style="display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;position:relative;">
+    <a href="{% url 'register' %}" class="btn-hero-primary">🚀 เริ่มใช้งานฟรีเลย</a>
+    <a href="{% url 'login' %}" class="btn-hero-secondary">มีบัญชีแล้ว เข้าสู่ระบบ</a>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-inner">
+    <div>
+      <div class="footer-brand-logo">
+        <div class="footer-logo-icon">M</div>
+        <span class="footer-brand-name">Metung</span>
+      </div>
+      <p class="footer-brand-desc">
+        โปรแกรมบัญชีส่วนตัวที่ออกแบบมาเพื่อคนไทย<br>
+        ง่าย เร็ว และใช้ได้ทุกอุปกรณ์
+      </p>
+    </div>
+    <div>
+      <div class="footer-col-title">ฟีเจอร์</div>
+      <ul class="footer-links">
+        <li><a href="#">บันทึกรายรับ–รายจ่าย</a></li>
+        <li><a href="#">รายงานรายเดือน</a></li>
+        <li><a href="#">ติดตามหนี้สิน</a></li>
+        <li><a href="#">ออกใบเสร็จ</a></li>
+        <li><a href="#">แจ้งเตือน LINE</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-col-title">บัญชี</div>
+      <ul class="footer-links">
+        <li><a href="{% url 'login' %}">เข้าสู่ระบบ</a></li>
+        <li><a href="{% url 'register' %}">สมัครสมาชิก</a></li>
+        <li><a href="#">ลืมรหัสผ่าน</a></li>
+        <li><a href="#">ตั้งค่าบัญชี</a></li>
+      </ul>
+    </div>
+    <div>
+      <div class="footer-col-title">ติดต่อ</div>
+      <ul class="footer-links">
+        <li><a href="#">LINE OA</a></li>
+        <li><a href="#">Facebook</a></li>
+        <li><a href="#">อีเมล</a></li>
+        <li><a href="#">นโยบายความเป็นส่วนตัว</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <span>© 2026 Metung · Smart Money Tracking · สร้างโดย Rapeepat Sapsom</span>
+    <span>Made with ❤️ for Thai users</span>
+  </div>
+</footer>
+
+</body>
+</html>

@@ -1,0 +1,71 @@
+{% load i18n %}
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>Metung - คำนวณค่าเฉลี่ย</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #f4f1ee;
+            --dark-brown: #4a3f35;
+            --accent: #d99a6c;
+        }
+        body { font-family: 'Sarabun', sans-serif; background: var(--bg); padding: 40px; text-align: center; }
+        
+        .nav-tabs {
+            display: inline-flex;
+            background: #e8e3de;
+            padding: 5px;
+            border-radius: 15px;
+            margin-bottom: 40px;
+        }
+        .nav-tabs a {
+            padding: 10px 25px;
+            text-decoration: none;
+            color: var(--dark-brown);
+            border-radius: 12px;
+            transition: 0.3s;
+        }
+        .nav-tabs a.active {
+            background: var(--dark-brown);
+            color: white;
+        }
+
+        .avg-card {
+            background: white;
+            max-width: 500px;
+            margin: 0 auto;
+            padding: 50px;
+            border-radius: 30px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.05);
+            border: 1px solid #e0dbd5;
+        }
+        .label { color: #888; font-size: 1.1rem; margin-bottom: 10px; }
+        .value { font-size: 4rem; font-weight: 600; color: var(--dark-brown); }
+        .currency { font-size: 1.5rem; color: var(--accent); }
+        
+        .btn-home {
+            display: inline-block; margin-top: 30px; color: var(--dark-brown); text-decoration: none; font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="nav-tabs">
+    <a href="?filter=daily" class="{% if request.GET.filter == 'daily' or not request.GET.filter %}active{% endif %}">รายวัน</a>
+    <a href="?filter=monthly" class="{% if request.GET.filter == 'monthly' %}active{% endif %}">รายเดือน</a>
+    <a href="?filter=yearly" class="{% if request.GET.filter == 'yearly' %}active{% endif %}">รายปี</a>
+</div>
+
+    <div class="avg-card">
+      <div class="label">{{ label }}</div>
+      <div class="value">฿{{ avg_value }}</div> 
+      <div class="currency">บาท / รอบช่วงเวลา</div>
+    </div>
+
+    <br>
+    <a href="{% url 'index' %}" class="btn-home">← กลับไปหน้าหลัก</a>
+
+</body>
+</html>

@@ -1,0 +1,190 @@
+{% load i18n %} 
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}"> <!-- 2. ให้ดึงโค้ดภาษาปัจจุบันมาใส่ (th/en) -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metung - {% translate "บันทึกการเงินส่วนตัว" %}</title>
+    <!-- Font & Icons -->
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        :root {
+            --primary-brown: #4a3f35;
+            --secondary-tan: #d99a6c;
+            --bg-cream: #faf9f7;
+            --white: #ffffff;
+            --light-brown: rgba(217, 154, 108, 0.2);
+        }
+
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: var(--bg-cream);
+            margin: 0;
+            color: #333;
+            line-height: 1.6;
+        }
+
+        /* Navbar */
+        .navbar {
+            background-color: var(--primary-brown);
+            padding: 0.8rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            color: white;
+            position: sticky;
+            top: 0;
+            z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .nav-brand { 
+            font-size: 1.5rem; 
+            font-weight: bold; 
+            text-decoration: none; 
+            color: white;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .nav-links { 
+            display: flex; 
+            gap: 5px; 
+            list-style: none; 
+            margin: 0; 
+            padding: 0;
+            align-items: center;
+        }
+
+        .nav-links li a { 
+            color: #ddd; 
+            text-decoration: none; 
+            transition: 0.3s; 
+            font-size: 0.9rem;
+            padding: 8px 12px;
+            border-radius: 8px;
+        }
+
+        .nav-links li a:hover, 
+        .nav-links li a.active { 
+            color: var(--white); 
+            background-color: var(--light-brown);
+            font-weight: 600;
+        }
+
+        /* Language Switcher Style */
+        .lang-switcher-form {
+            margin-left: 15px;
+            display: flex;
+            align-items: center;
+        }
+        .lang-select {
+            background: rgba(255,255,255,0.1);
+            color: white;
+            border: 1px solid rgba(255,255,255,0.3);
+            border-radius: 5px;
+            padding: 4px 8px;
+            font-family: 'Sarabun';
+            cursor: pointer;
+            outline: none;
+        }
+        .lang-select option { color: #333; }
+
+        .btn-logout {
+            border: 1px solid rgba(255,255,255,0.3);
+            margin-left: 10px;
+        }
+
+        .btn-logout:hover {
+            background-color: #ff5e5e !important;
+            border-color: #ff5e5e !important;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 30px auto;
+            padding: 0 20px;
+            min-height: 70vh;
+        }
+
+        footer {
+            text-align: center;
+            padding: 40px 0;
+            color: #999;
+            font-size: 0.85rem;
+            border-top: 1px solid #eee;
+            margin-top: 50px;
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <a href="{% url 'index' %}" class="nav-brand">
+            <i class="fas fa-wallet"></i> M Metung
+        </a>
+
+
+        <script src="https://unpkg.com/htmx.org@1.9.10"></script>
+        <ul class="nav-links">
+    <li><a href="{% url 'index' %}" class="{% if request.resolver_match.url_name == 'index' %}active{% endif %}">{% translate "หน้าแรก" %}</a></li>
+    <li><a href="{% url 'analytics' %}" class="{% if request.resolver_match.url_name == 'analytics' %}active{% endif %}">{% translate "รายรับ–รายจ่าย" %}</a></li>
+    <li><a href="{% url 'transaction_history' %}" class="{% if request.resolver_match.url_name == 'transaction_history' %}active{% endif %}">{% translate "ประวัติ" %}</a></li>
+    <li><a href="{% url 'monthly_expenses' %}" class="{% if request.resolver_match.url_name == 'monthly_expenses' %}active{% endif %}">{% translate "รายเดือน" %}</a></li>
+    <li><a href="{% url 'calculation_average' %}" class="{% if request.resolver_match.url_name == 'calculation_average' %}active{% endif %}">{% translate "ค่าเฉลี่ย" %}</a></li>
+    
+    <!-- ✅ 1. เริ่มเช็กตรงนี้: ถ้า Login แล้วให้โชว์เมนูพวกนี้ -->
+    {% if user.is_authenticated %}
+        <li><a href="{% url 'settings' %}" class="{% if request.resolver_match.url_name == 'settings' %}active{% endif %}">{% translate "ตั้งค่า" %}</a></li>
+        
+        <li class="lang-switcher-form">
+            <form action="{% url 'set_language' %}" method="post">
+                {% csrf_token %}
+                <input name="next" type="hidden" value="{{ request.get_full_path|slice:'3:' }}">
+                <select name="language" onchange="this.form.submit()" class="lang-select">
+                    {% get_current_language as CURRENT_LANG %}
+                    <option value="th" {% if CURRENT_LANG == 'th' %}selected{% endif %}>TH</option>
+                    <option value="en" {% if CURRENT_LANG == 'en' %}selected{% endif %}>EN</option>
+                </select>
+            </form>
+        </li>
+
+        <!-- ✅ 2. ปุ่มออกจากระบบ (ต้องใช้ฟอร์ม POST เพื่อความปลอดภัย) -->
+        <li>
+            <form action="{% url 'logout' %}" method="post" style="display: inline;">
+                {% csrf_token %}
+                <button type="submit" class="nav-links btn-logout" style="background: none; color: #ddd; border: 1px solid rgba(255,255,255,0.3); padding: 8px 12px; border-radius: 8px; cursor: pointer; font-family: 'Sarabun';">
+                    {% translate "ออกจากระบบ" %}
+                </button>
+            </form>
+        </li>
+
+    <!--3. ถ้ายังไม่ Login ให้โชว์ปุ่มนี้ปุ่มเดียว -->
+    {% else %}
+        <li>
+            <a href="{% url 'login' %}" style="background-color: var(--secondary-tan); color: white; font-weight: bold; border-radius: 8px; padding: 8px 15px;">
+                {% translate "เข้าสู่ระบบ" %}
+            </a>
+        </li>
+    {% endif %}
+</ul>
+    </nav>
+
+    <div class="container">
+        {% block content %}
+        {% endblock %}
+    </div>
+
+    <footer>
+        <p>&copy; 2026 Metung Project - {% translate "บันทึกรายรับรายจ่ายส่วนตัว" %}</p>
+        <small>{% translate "ช่วยให้การจัดการเงินของคุณเป็นเรื่องง่าย" %}</small>
+    </footer>
+    
+
+</body>
+</html>

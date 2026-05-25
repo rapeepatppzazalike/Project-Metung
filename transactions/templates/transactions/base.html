@@ -1,0 +1,201 @@
+{% load i18n %} 
+{% load static %}
+<!DOCTYPE html>
+<html lang="{{ LANGUAGE_CODE }}">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Metung - {% translate "บันทึกการเงินส่วนตัว" %}</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <style>
+        :root {
+            --primary-brown: #4a3f35;
+            --secondary-tan: #d99a6c;
+            --bg-cream: #faf9f7;
+            --white: #ffffff;
+            --light-brown: rgba(217, 154, 108, 0.2);
+        }
+
+        body {
+            font-family: 'Sarabun', sans-serif;
+            background-color: var(--bg-cream);
+            margin: 0; color: #333; line-height: 1.6;
+        }
+
+        .navbar {
+            background-color: var(--primary-brown);
+            padding: 0.8rem 2rem;
+            display: flex; justify-content: space-between; align-items: center;
+            color: white; position: sticky; top: 0; z-index: 1000;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .nav-brand { 
+            font-size: 1.5rem; font-weight: bold;
+            text-decoration: none; color: white;
+            display: flex; align-items: center; gap: 10px;
+        }
+
+        .nav-links { 
+            display: flex; gap: 5px; list-style: none;
+            margin: 0; padding: 0; align-items: center;
+        }
+
+        .nav-links li a { 
+            color: #ddd; text-decoration: none; transition: 0.3s;
+            font-size: 0.9rem; padding: 8px 12px; border-radius: 8px;
+            display: inline-flex; align-items: center; gap: 5px;
+        }
+
+        .nav-links li a:hover,
+        .nav-links li a.active { 
+            color: var(--white);
+            background-color: var(--light-brown);
+            font-weight: 600;
+        }
+
+        /* ปุ่มที่ยังไม่ login */
+        .nav-locked { color: rgba(221,221,221,0.5) !important; }
+        .nav-locked:hover { color: var(--white) !important; background-color: var(--light-brown) !important; }
+        .lock-icon { font-size: 0.65rem; opacity: 0.55; }
+
+        .lang-switcher-form { margin-left: 10px; display: flex; align-items: center; }
+
+        .lang-select {
+            background: rgba(255,255,255,0.1); color: white;
+            border: 1px solid rgba(255,255,255,0.3); border-radius: 5px;
+            padding: 4px 8px; font-family: 'Sarabun'; cursor: pointer; outline: none;
+        }
+        .lang-select option { color: #333; }
+
+        .btn-logout { border: 1px solid rgba(255,255,255,0.3); margin-left: 5px; }
+        .btn-logout:hover { background-color: #ff5e5e !important; border-color: #ff5e5e !important; }
+
+        .container { max-width: 1100px; margin: 30px auto; padding: 0 20px; min-height: 70vh; }
+
+        footer {
+            text-align: center; padding: 40px 0; color: #999;
+            font-size: 0.85rem; border-top: 1px solid #eee; margin-top: 50px;
+        }
+    </style>
+</head>
+<body>
+
+<nav class="navbar">
+    <a href="{% url 'index' %}" class="nav-brand">
+        <i class="fas fa-wallet"></i> M Metung
+    </a>
+
+    <ul class="nav-links">
+
+        <!-- หน้าแรก: ทุกคนเข้าได้ -->
+        <li>
+            <a href="{% url 'index' %}"
+               class="{% if request.resolver_match.url_name == 'index' %}active{% endif %}">
+                {% translate "หน้าแรก" %}
+            </a>
+        </li>
+
+        <!-- รายรับ–รายจ่าย -->
+        <li>
+            <a href="{% if user.is_authenticated %}{% url 'analytics' %}{% else %}{% url 'landing' %}{% endif %}"
+               class="{% if not user.is_authenticated %}nav-locked{% elif request.resolver_match.url_name == 'analytics' %}active{% endif %}">
+                {% translate "รายรับ–รายจ่าย" %}
+                {% if not user.is_authenticated %}<span class="lock-icon">🔒</span>{% endif %}
+            </a>
+        </li>
+
+        <!-- ประวัติ -->
+        <li>
+            <a href="{% if user.is_authenticated %}{% url 'transaction_history' %}{% else %}{% url 'landing' %}{% endif %}"
+               class="{% if not user.is_authenticated %}nav-locked{% elif request.resolver_match.url_name == 'transaction_history' %}active{% endif %}">
+                {% translate "ประวัติ" %}
+                {% if not user.is_authenticated %}<span class="lock-icon">🔒</span>{% endif %}
+            </a>
+        </li>
+
+        <!-- รายเดือน -->
+        <li>
+            <a href="{% if user.is_authenticated %}{% url 'monthly_expenses' %}{% else %}{% url 'landing' %}{% endif %}"
+               class="{% if not user.is_authenticated %}nav-locked{% elif request.resolver_match.url_name == 'monthly_expenses' %}active{% endif %}">
+                {% translate "รายเดือน" %}
+                {% if not user.is_authenticated %}<span class="lock-icon">🔒</span>{% endif %}
+            </a>
+        </li>
+
+        <!-- ค่าเฉลี่ย -->
+        <li>
+            <a href="{% if user.is_authenticated %}{% url 'calculation_average' %}{% else %}{% url 'landing' %}{% endif %}"
+               class="{% if not user.is_authenticated %}nav-locked{% elif request.resolver_match.url_name == 'calculation_average' %}active{% endif %}">
+                {% translate "ค่าเฉลี่ย" %}
+                {% if not user.is_authenticated %}<span class="lock-icon">🔒</span>{% endif %}
+            </a>
+        </li>
+
+        {% if user.is_authenticated %}
+
+            <!-- ตั้งค่า (login เท่านั้น) -->
+            <li>
+                <a href="{% url 'settings' %}"
+                   class="{% if request.resolver_match.url_name == 'settings' %}active{% endif %}">
+                    {% translate "ตั้งค่า" %}
+                </a>
+            </li>
+
+            <!-- เปลี่ยนภาษา -->
+            <li class="lang-switcher-form">
+                <form action="{% url 'set_language' %}" method="post">
+                    {% csrf_token %}
+                    <input name="next" type="hidden" value="{{ request.get_full_path|slice:'3:' }}">
+                    <select name="language" onchange="this.form.submit()" class="lang-select">
+                        {% get_current_language as CURRENT_LANG %}
+                        <option value="th" {% if CURRENT_LANG == 'th' %}selected{% endif %}>TH</option>
+                        <option value="en" {% if CURRENT_LANG == 'en' %}selected{% endif %}>EN</option>
+                    </select>
+                </form>
+            </li>
+
+            <!-- ออกจากระบบ -->
+            <li>
+                <form action="{% url 'logout' %}" method="post" style="display:inline;">
+                    {% csrf_token %}
+                    <button type="submit" class="btn-logout"
+                            style="background:none;color:#ddd;border:1px solid rgba(255,255,255,0.3);
+                                   padding:8px 12px;border-radius:8px;cursor:pointer;
+                                   font-family:'Sarabun';font-size:0.9rem;">
+                        {% translate "ออกจากระบบ" %}
+                    </button>
+                </form>
+            </li>
+
+        {% else %}
+
+            <!-- ยังไม่ login: ปุ่มเข้าสู่ระบบ -->
+            <li>
+                <a href="{% url 'login' %}"
+                   style="background-color:var(--secondary-tan);color:white;
+                          font-weight:bold;border-radius:8px;padding:8px 15px;">
+                    {% translate "เข้าสู่ระบบ" %}
+                </a>
+            </li>
+
+        {% endif %}
+
+    </ul>
+</nav>
+
+<div class="container">
+    {% block content %}
+    {% endblock %}
+</div>
+
+<footer>
+    <p>&copy; 2026 Metung Project - {% translate "บันทึกรายรับรายจ่ายส่วนตัว" %}</p>
+    <small>{% translate "ช่วยให้การจัดการเงินของคุณเป็นเรื่องง่าย" %}</small>
+</footer>
+
+</body>
+</html>

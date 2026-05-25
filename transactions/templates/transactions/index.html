@@ -1,0 +1,761 @@
+{% load i18n %}
+{% load humanize %}
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Metung — บัญชีรายรับรายจ่าย</title>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;500;600;700&family=Noto+Serif+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #F5F0E8;
+    --surface: #FDFAF5;
+    --surface2: #EDE8DE;
+    --brown-dark: #3D2B1F;
+    --brown-mid: #6B4226;
+    --brown-accent: #8B5E3C;
+    --brown-light: #C4956A;
+    --cream: #F2EBD9;
+    --text-primary: #2C1A0E;
+    --text-secondary: #7A5C44;
+    --text-muted: #A8896E;
+    --green: #4A7C59;
+    --green-light: #E8F3EC;
+    --red: #C0392B;
+    --red-light: #FAEAEA;
+    --amber: #D4800A;
+    --amber-light: #FFF3DC;
+    --border: rgba(107,66,38,0.15);
+    --border-strong: rgba(107,66,38,0.3);
+    --nav-h: 60px;
+  }
+
+  body {
+    font-family: 'Sarabun', sans-serif;
+    background: var(--bg);
+    color: var(--text-primary);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+  }
+
+  .navbar {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    height: var(--nav-h);
+    background: var(--brown-dark);
+    display: flex;
+    align-items: center;
+    padding: 0 1.5rem;
+    z-index: 100;
+  }
+
+  .nav-brand {
+    display: flex; align-items: center; gap: 10px;
+    margin-right: 2rem; text-decoration: none;
+  }
+
+  .nav-logo {
+    width: 36px; height: 36px;
+    background: var(--brown-light); border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Noto Serif Thai', serif; font-weight: 700;
+    font-size: 16px; color: var(--brown-dark);
+  }
+
+  .nav-title {
+    font-family: 'Noto Serif Thai', serif; font-size: 18px;
+    font-weight: 700; color: #F5EDD8; letter-spacing: 0.02em;
+  }
+
+  .nav-subtitle {
+    font-size: 10px; color: var(--brown-light);
+    display: block; line-height: 1; margin-top: 2px;
+  }
+
+  .nav-links {
+    display: flex; align-items: center; gap: 2px;
+    flex: 1; list-style: none;
+  }
+
+  .nav-links a {
+    display: block; padding: 6px 12px;
+    color: rgba(245,237,216,0.7); text-decoration: none;
+    font-size: 13.5px; border-radius: 6px;
+    transition: all 0.15s; white-space: nowrap;
+  }
+
+  .nav-links a:hover { background: rgba(255,255,255,0.08); color: #F5EDD8; }
+  .nav-links a.active { background: var(--brown-mid); color: #F5EDD8; }
+
+  .nav-right { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+
+  .nav-avatar {
+    width: 32px; height: 32px; background: var(--brown-light);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    font-weight: 600; font-size: 13px; color: var(--brown-dark); cursor: pointer;
+  }
+
+  .nav-btn {
+    padding: 6px 14px; border-radius: 7px; font-size: 13px;
+    font-family: 'Sarabun', sans-serif; cursor: pointer;
+    border: 1px solid rgba(255,255,255,0.2); background: transparent;
+    color: rgba(245,237,216,0.8); transition: all 0.15s;
+  }
+
+  .nav-btn:hover { background: rgba(255,255,255,0.1); color: #F5EDD8; }
+  .nav-btn.login { background: var(--brown-light); color: var(--brown-dark); border-color: transparent; font-weight: 600; }
+
+  .main-wrap {
+    margin-top: calc(var(--nav-h) + 1.5rem);
+    padding: 0 1.5rem 2rem;
+    max-width: 1400px;
+    margin-left: auto; margin-right: auto;
+    width: 100%;
+  }
+
+  /* HERO */
+  .hero-grid {
+    display: grid; grid-template-columns: 1fr 340px;
+    gap: 1.25rem; margin-bottom: 1.25rem;
+  }
+
+  .hero-card {
+    background: var(--surface); border-radius: 16px;
+    padding: 2rem; border: 1px solid var(--border);
+  }
+
+  .hero-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 600; letter-spacing: 0.08em;
+    color: var(--text-muted); background: var(--cream);
+    padding: 4px 10px; border-radius: 100px;
+    border: 1px solid var(--border); margin-bottom: 1rem;
+    text-transform: uppercase;
+  }
+
+  .hero-tag span { color: var(--brown-accent); }
+
+  .hero-title {
+    font-family: 'Noto Serif Thai', serif; font-size: 42px;
+    font-weight: 700; line-height: 1.2; color: var(--brown-dark); margin-bottom: 0.5rem;
+  }
+
+  .hero-title .highlight { color: var(--brown-accent); font-style: italic; }
+
+  .hero-desc {
+    font-size: 14px; color: var(--text-secondary);
+    line-height: 1.7; max-width: 460px; margin-bottom: 1.5rem;
+  }
+
+  .hero-actions { display: flex; gap: 10px; align-items: center; }
+
+  .btn-primary {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 20px; background: var(--brown-dark); color: #F5EDD8;
+    border: none; border-radius: 9px; font-size: 14px;
+    font-family: 'Sarabun', sans-serif; font-weight: 600;
+    cursor: pointer; transition: background 0.15s; text-decoration: none;
+  }
+
+  .btn-primary:hover { background: var(--brown-mid); }
+
+  .btn-secondary {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 10px 20px; background: transparent; color: var(--text-secondary);
+    border: 1px solid var(--border-strong); border-radius: 9px; font-size: 14px;
+    font-family: 'Sarabun', sans-serif; cursor: pointer;
+    transition: all 0.15s; text-decoration: none;
+  }
+
+  .btn-secondary:hover { background: var(--cream); }
+
+  /* SCORE CARD */
+  .score-card {
+    background: var(--brown-dark); border-radius: 16px;
+    padding: 2rem; color: #F5EDD8; position: relative; overflow: hidden;
+  }
+
+  .score-card::before {
+    content: ''; position: absolute; top: -40px; right: -40px;
+    width: 200px; height: 200px; background: rgba(196,149,106,0.12); border-radius: 50%;
+  }
+
+  .score-label-top {
+    font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
+    color: var(--brown-light); margin-bottom: 0.5rem;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .score-value {
+    font-size: 48px; font-weight: 700; font-family: 'Noto Serif Thai', serif;
+    line-height: 1.1; color: #F5EDD8; word-break: break-all;
+  }
+
+  .score-sub { font-size: 13px; color: var(--brown-light); margin-bottom: 1.5rem; margin-top: 4px; }
+  .score-meta { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+
+  .score-meta-item {
+    background: rgba(255,255,255,0.07); border-radius: 10px;
+    padding: 12px; border: 1px solid rgba(255,255,255,0.08);
+  }
+
+  .score-meta-label { font-size: 11px; color: var(--brown-light); margin-bottom: 4px; }
+  .score-meta-val { font-size: 15px; font-weight: 600; color: #F5EDD8; }
+
+  /* STATS */
+  .stats-row {
+    display: grid; grid-template-columns: repeat(4, 1fr);
+    gap: 1rem; margin-bottom: 1.25rem;
+  }
+
+  .stat-card {
+    background: var(--surface); border-radius: 14px;
+    padding: 1.25rem 1.5rem; border: 1px solid var(--border);
+  }
+
+  .stat-eyebrow {
+    font-size: 10.5px; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--text-muted); margin-bottom: 0.5rem;
+    display: flex; align-items: center; gap: 6px;
+  }
+
+  .stat-eyebrow .dot { width: 6px; height: 6px; border-radius: 50%; }
+
+  .stat-value {
+    font-size: 32px; font-weight: 700; font-family: 'Noto Serif Thai', serif;
+    line-height: 1.1; margin-bottom: 4px;
+  }
+
+  .stat-value.green { color: var(--green); }
+  .stat-value.red   { color: var(--red); }
+  .stat-value.amber { color: var(--amber); }
+  .stat-value.brown { color: var(--brown-accent); }
+
+  .stat-note { font-size: 12.5px; color: var(--text-muted); }
+  .stat-bar { height: 4px; background: var(--surface2); border-radius: 2px; margin-top: 12px; overflow: hidden; }
+  .stat-bar-fill { height: 100%; border-radius: 2px; }
+
+  /* LOWER GRID */
+  .lower-grid { display: grid; grid-template-columns: 1fr 380px; gap: 1.25rem; }
+
+  /* TABLE CARD */
+  .table-card {
+    background: var(--surface); border-radius: 16px;
+    border: 1px solid var(--border); overflow: hidden;
+  }
+
+  .table-header {
+    padding: 1.25rem 1.5rem; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .table-eyebrow { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 2px; }
+  .table-title { font-size: 18px; font-weight: 700; color: var(--brown-dark); font-family: 'Noto Serif Thai', serif; }
+
+  .table-pills { display: flex; gap: 6px; align-items: center; }
+
+  .pill {
+    font-size: 12px; padding: 4px 10px; border-radius: 100px;
+    font-weight: 500; cursor: pointer; text-decoration: none;
+    transition: all 0.15s;
+  }
+
+  .pill.active  { background: var(--brown-dark); color: #F5EDD8; }
+  .pill.outline { background: transparent; border: 1px solid var(--border-strong); color: var(--text-secondary); }
+  .pill.outline:hover { background: var(--cream); }
+
+  .expense-table { width: 100%; border-collapse: collapse; }
+
+  .expense-table th {
+    padding: 10px 1.5rem; text-align: left; font-size: 11.5px;
+    font-weight: 600; letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--text-muted); background: var(--cream); border-bottom: 1px solid var(--border);
+  }
+
+  .expense-table td {
+    padding: 14px 1.5rem; font-size: 13.5px;
+    border-bottom: 1px solid var(--border); vertical-align: middle;
+  }
+
+  .expense-table tr:last-child td { border-bottom: none; }
+  .expense-table tr:hover td { background: rgba(196,149,106,0.04); }
+
+  .expense-id   { font-family: monospace; font-size: 12px; color: var(--text-muted); }
+  .expense-name { font-weight: 600; color: var(--brown-dark); }
+  .expense-sub  { font-size: 12px; color: var(--text-muted); margin-top: 2px; }
+
+  .clause-badge {
+    display: inline-block; padding: 3px 8px; border-radius: 5px;
+    font-size: 11.5px; font-weight: 600; background: var(--cream);
+    color: var(--brown-accent); border: 1px solid var(--border);
+  }
+
+  .status-badge { display: inline-block; padding: 4px 10px; border-radius: 100px; font-size: 12px; font-weight: 600; }
+  .status-badge.done    { background: var(--green-light); color: var(--green); }
+  .status-badge.pending { background: var(--amber-light); color: var(--amber); }
+
+  .amount         { font-weight: 700; font-size: 14px; }
+  .amount.expense { color: var(--red); }
+  .amount.income  { color: var(--green); }
+
+  .table-footer {
+    padding: 12px 1.5rem; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 13px; color: var(--text-muted);
+  }
+
+  .link-more { font-size: 13px; color: var(--brown-accent); text-decoration: none; font-weight: 600; }
+
+  /* RIGHT COLUMN */
+  .right-col { display: flex; flex-direction: column; gap: 1.25rem; }
+
+  .approval-card {
+    background: var(--surface); border-radius: 16px;
+    border: 1px solid var(--border); overflow: hidden;
+  }
+
+  .approval-header {
+    padding: 1rem 1.25rem; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .approval-title  { font-size: 15px; font-weight: 700; color: var(--brown-dark); }
+  .approval-clause { font-size: 11px; background: var(--cream); padding: 3px 8px; border-radius: 5px; color: var(--brown-accent); font-weight: 600; border: 1px solid var(--border); }
+  .approval-steps  { padding: 0.5rem 1.25rem; display: flex; flex-direction: column; gap: 10px; }
+  .approval-step   { display: flex; align-items: center; gap: 10px; }
+
+  .step-icon {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; flex-shrink: 0;
+  }
+
+  .step-icon.done    { background: var(--green-light); color: var(--green); }
+  .step-icon.pending { background: var(--amber-light); color: var(--amber); }
+  .step-icon.waiting { background: var(--surface2);    color: var(--text-muted); }
+
+  .step-info { flex: 1; }
+  .step-name { font-size: 13px; font-weight: 600; color: var(--brown-dark); }
+  .step-role { font-size: 11.5px; color: var(--text-muted); }
+
+  .approval-footer { padding: 0.75rem 1.25rem 1rem; border-top: 1px solid var(--border); margin-top: 0.5rem; }
+
+  .btn-full {
+    width: 100%; padding: 10px; background: var(--brown-dark); color: #F5EDD8;
+    border: none; border-radius: 9px; font-size: 13.5px;
+    font-family: 'Sarabun', sans-serif; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+    transition: background 0.15s; text-decoration: none;
+  }
+
+  .btn-full:hover { background: var(--brown-mid); }
+
+  /* RISK CARD */
+  .risk-card { background: var(--surface); border-radius: 16px; border: 1px solid var(--border); padding: 1.25rem; }
+  .risk-header  { display: flex; align-items: center; justify-content: space-between; margin-bottom: 1rem; }
+  .risk-title   { font-size: 15px; font-weight: 700; color: var(--brown-dark); }
+  .risk-clause  { font-size: 11px; background: var(--cream); padding: 3px 8px; border-radius: 5px; color: var(--brown-accent); font-weight: 600; border: 1px solid var(--border); }
+  .risk-row     { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .risk-label   { font-size: 13px; color: var(--text-secondary); width: 90px; flex-shrink: 0; }
+  .risk-bar-wrap{ flex: 1; height: 6px; background: var(--surface2); border-radius: 3px; overflow: hidden; }
+  .risk-bar-fill{ height: 100%; border-radius: 3px; }
+  .risk-pct     { font-size: 13px; font-weight: 600; width: 36px; text-align: right; flex-shrink: 0; }
+
+  .quality-box {
+    background: var(--cream); border-radius: 12px; padding: 1rem 1.25rem;
+    margin-top: 0.75rem; display: flex; align-items: center; justify-content: space-between;
+  }
+
+  .quality-label { font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px; }
+  .quality-value { font-size: 28px; font-weight: 700; font-family: 'Noto Serif Thai', serif; color: var(--brown-dark); }
+  .quality-value span { font-size: 14px; font-weight: 400; color: var(--text-muted); }
+  .quality-change { font-size: 12px; font-weight: 600; }
+
+  /* DAILY */
+  .daily-section { margin-top: 1.25rem; }
+  .section-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.75rem; }
+  .section-title { font-size: 14px; font-weight: 700; color: var(--text-secondary); letter-spacing: 0.05em; text-transform: uppercase; }
+  .daily-list { display: flex; flex-direction: column; gap: 6px; }
+
+  .daily-item {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 14px;
+    display: flex; align-items: center; gap: 12px;
+  }
+
+  .daily-dot    { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .daily-date   { font-size: 12px; color: var(--text-muted); width: 80px; flex-shrink: 0; }
+  .daily-desc   { flex: 1; }
+  .daily-name   { font-size: 13.5px; font-weight: 600; color: var(--brown-dark); }
+  .daily-cat    { font-size: 11.5px; color: var(--text-muted); }
+  .daily-amount { font-size: 14px; font-weight: 700; }
+
+  footer {
+    margin-top: 2rem; padding: 1rem 1.5rem;
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    font-size: 12px; color: var(--text-muted);
+    max-width: 1400px; margin-left: auto; margin-right: auto; width: 100%;
+  }
+</style>
+</head>
+<body>
+
+{# NAVBAR #}
+<nav class="navbar">
+  <a href="{% url 'index' %}" class="nav-brand">
+    <div class="nav-logo">M</div>
+    <div>
+      <div class="nav-title">Metung</div>
+      <span class="nav-subtitle">บัญชีรายรับ–รายจ่าย</span>
+    </div>
+  </a>
+
+  <ul class="nav-links">
+    <li><a href="{% url 'index' %}" class="active">{% translate "หน้าแรก" %}</a></li>
+    <li><a href="{% url 'analytics' %}">{% translate "รายรับ–รายจ่าย" %}</a></li>
+    <li><a href="{% url 'transaction_history' %}">{% translate "ประวัติ" %}</a></li>
+    <li><a href="{% url 'monthly_expenses' %}">{% translate "รายเดือน" %}</a></li>
+    <li><a href="{% url 'calculation_average' %}">{% translate "ค่าเฉลี่ย" %}</a></li>
+    <li><a href="{% url 'debt_list' %}">{% translate "ชำระหนี้" %}</a></li>
+    <li><a href="{% url 'settings' %}">{% translate "ตั้งค่า" %}</a></li>
+  </ul>
+
+  <div class="nav-right">
+    {% if user.is_authenticated %}
+      <form action="{% url 'logout' %}" method="post" style="display:inline;">
+        {% csrf_token %}
+        <button type="submit" class="nav-btn">ออกจากระบบ</button>
+      </form>
+      <div class="nav-avatar">{{ user.username|slice:":2"|upper }}</div>
+    {% else %}
+      <a href="{% url 'login' %}" class="nav-btn login">เข้าสู่ระบบ</a>
+    {% endif %}
+  </div>
+</nav>
+
+{# ── MAIN ── #}
+<div class="main-wrap">
+
+  {# HERO + SCORE #}
+  <div class="hero-grid">
+
+    <div class="hero-card">
+      <div class="hero-tag">
+        <span>รายงานประจำวัน</span> — {{ month_name }} 2026
+      </div>
+      <h1 class="hero-title">
+        บัญชีรายรับรายจ่าย<br>
+        <span class="highlight">ใสเหมือน</span>น้ำ<br>
+        ชัดเหมือนแสงแดด
+      </h1>
+      <p class="hero-desc">
+        {% translate "ติดตามการใช้จ่ายรายวัน รายรับ–รายจ่ายของคุณ — คำนวณค่าเฉลี่ยต่อวัน พร้อมออกใบสรุปค่าใช้จ่ายและรายงานรายเดือนได้ทันที" %}
+      </p>
+      <div class="hero-actions">
+        <a href="{% url 'add_transaction' %}" class="btn-primary">
+          + {% translate "เพิ่มรายการใหม่" %}
+        </a>
+        <a href="{% url 'monthly_expenses' %}" class="btn-secondary">
+          ดูรายงานเดือนนี้
+        </a>
+      </div>
+    </div><!-- /hero-card -->
+
+    <div class="score-card">
+      <div class="score-label-top">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none">
+          <circle cx="8" cy="8" r="7" stroke="#C4956A" stroke-width="1.5"/>
+          <path d="M8 5v3.5l2 2" stroke="#C4956A" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+        สรุปยอดเดือนนี้
+      </div>
+      <div class="score-value">฿ {{ total_expenses|floatformat:0|intcomma }}</div>
+      <div class="score-sub">ค่าใช้จ่ายสะสม · {{ month_name }} 2026</div>
+      <div class="score-meta">
+        <div class="score-meta-item">
+          <div class="score-meta-label">รายรับ</div>
+          <div class="score-meta-val">฿ {{ total_income|floatformat:0|intcomma }}</div>
+        </div>
+        <div class="score-meta-item">
+          <div class="score-meta-label">คงเหลือ</div>
+          <div class="score-meta-val">฿ {{ balance|floatformat:0|intcomma }}</div>
+        </div>
+        <div class="score-meta-item">
+          <div class="score-meta-label">บันทึกล่าสุด</div>
+          <div class="score-meta-val">{{ last_entry_date }}</div>
+        </div>
+        <div class="score-meta-item">
+          <div class="score-meta-label">เฉลี่ย/วัน</div>
+          <div class="score-meta-val">฿ {{ daily_avg|floatformat:0|intcomma }}</div>
+        </div>
+      </div>
+    </div><!-- /score-card -->
+
+  </div><!-- /hero-grid -->
+
+  {# STATS ROW #}
+  <div class="stats-row">
+    <div class="stat-card">
+      <div class="stat-eyebrow"><span class="dot" style="background:var(--green);"></span>รายรับทั้งหมด</div>
+      <div class="stat-value green">฿ {{ total_income|floatformat:0|intcomma }}</div>
+      <div class="stat-note">ยอดรวมรายรับเดือนนี้</div>
+      <div class="stat-bar"><div class="stat-bar-fill" style="width:{{ income_bar_pct|default:0 }}%;background:var(--green);"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-eyebrow"><span class="dot" style="background:var(--red);"></span>รายจ่ายรอดำเนินการ</div>
+      <div class="stat-value red">{{ pending_count|default:0 }}</div>
+      <div class="stat-note">รอ · เฉลี่ย {{ pending_avg_days|default:0|floatformat:1 }} วัน</div>
+      <div class="stat-bar"><div class="stat-bar-fill" style="width:{{ pending_bar_pct|default:0 }}%;background:var(--red);"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-eyebrow"><span class="dot" style="background:var(--amber);"></span>หมวดอาหาร</div>
+      <div class="stat-value amber">฿ {{ food_expenses|default:"0"|floatformat:0|intcomma }}</div>
+      <div class="stat-note">หมวด อาหาร · {{ food_count|default:0 }} รายการ</div>
+      <div class="stat-bar"><div class="stat-bar-fill" style="width:{{ food_bar_pct|default:0 }}%;background:var(--amber);"></div></div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-eyebrow"><span class="dot" style="background:var(--brown-accent);"></span>รายการเสี่ยง</div>
+      <div class="stat-value brown">{{ risk_count|default:0 }}</div>
+      <div class="stat-note" style="display:flex;gap:10px;">
+        <span style="color:var(--red);">H {{ risk_high|default:0 }}</span>
+        <span style="color:var(--amber);">M {{ risk_mid|default:0 }}</span>
+        <span style="color:var(--green);">L {{ risk_low|default:0 }}</span>
+      </div>
+      <div class="stat-bar">
+        <div style="height:100%;display:flex;">
+          <div style="width:{{ risk_high_pct|default:0 }}%;background:var(--red);height:100%;border-radius:2px 0 0 2px;"></div>
+          <div style="width:{{ risk_mid_pct|default:0 }}%;background:var(--amber);height:100%;"></div>
+          <div style="width:{{ risk_low_pct|default:0 }}%;background:var(--green);height:100%;border-radius:0 2px 2px 0;"></div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /stats-row -->
+
+  {# LOWER GRID #}
+  <div class="lower-grid">
+
+    {# LEFT COLUMN #}
+    <div>
+
+      <!-- TABLE CARD -->
+      <div class="table-card">
+        <div class="table-header">
+          <div>
+            <div class="table-eyebrow">รายการประจำวัน</div>
+            <div class="table-title">รายรับ–รายจ่ายวันนี้</div>
+          </div>
+          <!-- ✅ pills กรอง พร้อม </div> ปิดถูกต้อง -->
+          <div class="table-pills">
+            <a href="?filter=monthly" class="pill {% if filter_type == 'monthly' or not filter_type %}active{% else %}outline{% endif %}">
+              📅 เดือนนี้ · {{ transactions|length }}
+            </a>
+            <a href="?filter=daily" class="pill {% if filter_type == 'daily' %}active{% else %}outline{% endif %}">
+              ☀️ วันนี้
+            </a>
+            <a href="?filter=yearly" class="pill {% if filter_type == 'yearly' %}active{% else %}outline{% endif %}">
+              📆 ปีนี้
+            </a>
+          </div>
+        </div><!-- /table-header -->
+
+        <table class="expense-table">
+          <thead>
+            <tr>
+              <th>{% translate "รหัส" %}</th>
+              <th>{% translate "รายการ" %}</th>
+              <th>{% translate "หมวด" %}</th>
+              <th>{% translate "แหล่งที่มา" %}</th>
+              <th>{% translate "สถานะ" %}</th>
+              <th>{% translate "จำนวนเงิน" %}</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for t in transactions %}
+            <tr>
+              <td>
+                <span class="expense-id">{{ t.id }}</span><br>
+                <a href="{% url 'expense_receipt' t.id %}" target="_blank"
+                   style="font-size:11px;text-decoration:none;color:var(--brown-accent);">
+                  📄 ออกใบเสร็จ
+                </a>
+              </td>
+              <td>
+                <div class="expense-name">{{ t.category }}</div>
+                <div class="expense-sub">{{ t.created_at|date:"d/m/Y H:i" }} · {{ t.source }}</div>
+              </td>
+              <td><span class="clause-badge">{{ t.category }}</span></td>
+              <td style="font-size:13px;color:var(--text-secondary);">{{ t.source }}</td>
+              <td>
+                {% if t.t_type == 'INCOME' %}
+                  <span class="status-badge done">{% translate "รายรับ" %}</span>
+                {% else %}
+                  <span class="status-badge pending">{% translate "รายจ่าย" %}</span>
+                {% endif %}
+              </td>
+              <td>
+                {% if t.t_type == 'INCOME' %}
+                  <span class="amount income">+฿ {{ t.amount|floatformat:0|intcomma }}</span>
+                {% else %}
+                  <span class="amount expense">฿ {{ t.amount|floatformat:0|intcomma }}</span>
+                {% endif %}
+              </td>
+            </tr>
+            {% empty %}
+            <tr>
+              <td colspan="6" style="text-align:center;padding:2rem;color:var(--text-muted);">
+                ยังไม่มีรายการ
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+
+        <div class="table-footer">
+          <span>แสดง 1–{{ transactions|length }} จาก {{ transactions|length }} รายการ</span>
+          <a href="{% url 'transaction_history' %}" class="link-more">ดูทั้งหมด →</a>
+        </div>
+      </div><!-- /table-card -->
+
+      <!-- DAILY SECTION -->
+      <div class="daily-section">
+        <div class="section-header">
+          <div class="section-title">{% translate "รายการวันนี้" %} · {% now "d/m/Y" %}</div>
+          <a href="{% url 'add_transaction' %}" class="link-more">+ {% translate "เพิ่มรายการ" %}</a>
+        </div>
+        <div class="daily-list">
+          {% for t in transactions %}
+          <div class="daily-item">
+            <div class="daily-dot" style="background:{% if t.t_type == 'INCOME' %}#4A7C59{% else %}#C0392B{% endif %};"></div>
+            <div class="daily-date">{{ t.created_at|date:"H:i" }} น.</div>
+            <div class="daily-desc">
+              <div class="daily-name">{{ t.category }}</div>
+              <div class="daily-cat">
+                {% if t.t_type == 'INCOME' %}รายรับ{% else %}รายจ่าย{% endif %} · {{ t.source }}
+              </div>
+            </div>
+            <div class="daily-amount" style="color:{% if t.t_type == 'INCOME' %}#4A7C59{% else %}#C0392B{% endif %};">
+              {% if t.t_type == 'INCOME' %}+{% endif %}฿ {{ t.amount|floatformat:0|intcomma }}
+            </div>
+          </div>
+          {% empty %}
+          <div style="text-align:center;padding:2rem;color:var(--text-muted);">
+            {% translate "ยังไม่มีรายการวันนี้" %}
+          </div>
+          {% endfor %}
+        </div>
+      </div><!-- /daily-section -->
+
+    </div><!-- /left column -->
+
+    {# RIGHT COLUMN #}
+    <div class="right-col">
+
+      <!-- สาระความรู้ -->
+      <div class="approval-card">
+        <div class="approval-header">
+          <div class="approval-title">💡 {% translate "สาระความรู้การเงิน" %}</div>
+          <span class="approval-clause">{% now "d/m/Y" %}</span>
+        </div>
+        <div class="approval-steps" style="padding:1rem 1.25rem;">
+          <div class="approval-step">
+            <div class="step-icon done">1</div>
+            <div class="step-info">
+              <div class="step-name">ใช้เงินอย่างไรให้คุ้มค่า</div>
+              <div class="step-role">วางแผนก่อนจ่าย แยกของจำเป็นออกจากของอยากได้</div>
+            </div>
+          </div>
+          <div class="approval-step">
+            <div class="step-icon done">2</div>
+            <div class="step-info">
+              <div class="step-name">กฎ 50-30-20</div>
+              <div class="step-role">50% ค่าใช้จ่าย · 30% อยากได้ · 20% ออมทรัพย์</div>
+            </div>
+          </div>
+          <div class="approval-step">
+            <div class="step-icon pending">3</div>
+            <div class="step-info">
+              <div class="step-name">กองทุนฉุกเฉิน</div>
+              <div class="step-role">ควรมีเงินสำรองอย่างน้อย 3–6 เท่าของรายจ่าย/เดือน</div>
+            </div>
+          </div>
+          <div class="approval-step">
+            <div class="step-icon waiting">4</div>
+            <div class="step-info">
+              <div class="step-name">หนี้ดี vs หนี้เสีย</div>
+              <div class="step-role">หนี้สร้างรายได้ = ดี · หนี้บัตรเครดิต = เสีย</div>
+            </div>
+          </div>
+          <div class="approval-step">
+            <div class="step-icon waiting">5</div>
+            <div class="step-info">
+              <div class="step-name">จดทุกบาทที่จ่าย</div>
+              <div class="step-role">คนที่รู้ว่าเงินไปไหนออมได้มากกว่าถึง 40%</div>
+            </div>
+          </div>
+        </div>
+        <div class="approval-footer">
+          <a href="{% url 'analytics' %}" class="btn-full">
+            📊 {% translate "ดูรายงานของฉัน" %}
+          </a>
+        </div>
+      </div><!-- /approval-card -->
+
+      <!-- ความเสี่ยงรายจ่าย -->
+      <div class="risk-card">
+        <div class="risk-header">
+          <div class="risk-title">{% translate "ความเสี่ยงรายจ่าย" %}</div>
+          <span class="risk-clause">Fixed &amp; Variable</span>
+        </div>
+        {% for key, data in risk.items %}
+        <div class="risk-row">
+          <div class="risk-label">
+            {% if key == 'food' %}🍜 อาหาร
+            {% elif key == 'transport' %}🚗 เดินทาง
+            {% elif key == 'shopping' %}🛍 ของใช้
+            {% elif key == 'phone' %}📱 โทรศัพท์
+            {% elif key == 'debt' %}💳 หนี้สิน
+            {% endif %}
+          </div>
+          <div class="risk-bar-wrap">
+            <div class="risk-bar-fill" style="width:{{ data.pct }}%;background:{{ data.color }};"></div>
+          </div>
+          <div class="risk-pct" style="color:{{ data.color }};">{{ data.pct }}%</div>
+        </div>
+        {% endfor %}
+        <div class="quality-box">
+          <div>
+            <div class="quality-label">{% translate "ดัชนีการออม" %}</div>
+            <div class="quality-value">{{ saving_index }}<span>/100</span></div>
+          </div>
+          <div class="quality-change">
+            {% if saving_index >= 50 %}
+              <span style="color:var(--green);">↑ สุขภาพการเงินดี 🟢</span>
+            {% elif saving_index >= 30 %}
+              <span style="color:var(--amber);">→ พอใช้ได้ 🟡</span>
+            {% else %}
+              <span style="color:var(--red);">↓ วินัยการเงินเสี่ยง 🔴</span>
+            {% endif %}
+          </div>
+        </div>
+      </div><!-- /risk-card -->
+
+    </div><!-- /right-col -->
+
+  </div><!-- /lower-grid -->
+
+</div><!-- /main-wrap -->
+
+<footer>
+  <span>Metung · {% translate "บัญชีรายรับรายจ่าย" %} · {% translate "ออกแบบเพื่อการนำเสนอ" %}</span>
+  <span>{% translate "สร้างโดย" %} Rapeepat Sapsom</span>
+</footer>
+
+{% include 'transactions/includes/modal_add_transaction.html' %}
+
+</body>
+</html>

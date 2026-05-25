@@ -1,0 +1,91 @@
+{% load i18n %}
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>Metung - รายงานรายเดือน</title>
+    <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@300;400;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-bg: #f8f5f2;
+            --card-main: #4a3f35;
+            --accent-gold: #d99a6c;
+            --soft-green: #8ba888;
+        }
+        body { font-family: 'Sarabun', sans-serif; background: var(--primary-bg); margin: 0; padding: 20px; }
+        
+        /* สรุปยอดด้านบน (Hero Card) */
+        .summary-header {
+            background: var(--card-main);
+            color: white;
+            padding: 40px;
+            border-radius: 30px;
+            margin-bottom: 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .balance-label { font-size: 1rem; opacity: 0.8; }
+        .balance-value { font-size: 3.5rem; font-weight: 600; margin: 10px 0; }
+        
+        /* ตารางรายการ */
+        .list-container {
+            background: white;
+            border-radius: 25px;
+            padding: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+        }
+        .item-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 15px;
+            border-bottom: 1px solid #f0f0f0;
+        }
+        .item-info { display: flex; flex-direction: column; }
+        .item-cat { font-weight: 600; color: #333; }
+        .item-date { font-size: 0.8rem; color: #999; }
+        .amount-neg { color: #b35a5a; font-weight: 600; }
+        .amount-pos { color: var(--soft-green); font-weight: 600; }
+
+        .btn-back {
+            text-decoration: none; color: white; border: 1px solid rgba(255,255,255,0.3);
+            padding: 8px 20px; border-radius: 12px; font-size: 0.9rem;
+        }
+    </style>
+</head>
+<body>
+
+<div style="max-width: 900px; margin: 0 auto;">
+    <div class="summary-header">
+        <div>
+            <div class="balance-label">ยอดเงินคงเหลือเดือน {{ current_month }}</div>
+            <div class="balance-value">฿{{ balance|floatformat:2 }}</div>
+            <a href="{% url 'index' %}" class="btn-back">← กลับไปหน้าหลัก</a>
+        </div>
+        <div style="text-align: right;">
+            <p>รายรับ: <span style="color: var(--soft-green)">+฿{{ total_income }}</span></p>
+            <p>รายจ่าย: <span style="color: var(--accent-gold)">-฿{{ total_expense }}</span></p>
+        </div>
+    </div>
+
+    <div class="list-container">
+        <h3 style="margin-bottom: 20px; color: var(--card-main);">รายละเอียดรายการ</h3>
+        {% for t in transactions %}
+        <div class="item-row">
+            <div class="item-info">
+                <span class="item-cat">{{ t.category }}</span>
+                <span class="item-date">{{ t.created_at|date:"d F Y | H:i" }}</span>
+            </div>
+            <div class="{% if t.t_type == 'EXP' %}amount-neg{% else %}amount-pos{% endif %}">
+                {% if t.t_type == 'EXP' %}-{% else %}+{% endif %} ฿{{ t.amount }}
+            </div>
+        </div>
+        {% empty %}
+        <p style="text-align: center; color: #999; padding: 40px;">ไม่มีรายการในเดือนนี้</p>
+        {% endfor %}
+    </div>
+</div>
+
+</body>
+</html>

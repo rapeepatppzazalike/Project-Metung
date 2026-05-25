@@ -1,0 +1,152 @@
+#: .\transactions\templates\transactions\base.html:7
+msgid "บันทึกการเงินส่วนตัว"
+msgstr "Personal Finance Record"
+
+#: .\transactions\templates\transactions\base.html:130
+msgid "หน้าแรก"
+msgstr "Home"
+
+#: .\transactions\templates\transactions\base.html:131
+msgid "รายรับ–รายจ่าย"
+msgstr "Income & Expenses"
+
+#: .\transactions\templates\transactions\base.html:132
+msgid "ประวัติ"
+msgstr "History"
+
+#: .\transactions\templates\transactions\base.html:133
+msgid "รายเดือน"
+msgstr "Monthly"
+
+#: .\transactions\templates\transactions\base.html:134
+msgid "ค่าเฉลี่ย"
+msgstr "Average"
+
+#: .\transactions\templates\transactions\base.html:135
+msgid "ตั้งค่า"
+msgstr "Settings"
+
+#: .\transactions\templates\transactions\base.html:150
+msgid "ออกจากระบบ"
+msgstr "Logout"
+
+#: .\transactions\templates\transactions\index.html:618
+msgid "รายการวันนี้"
+msgstr "Today's Transactions"
+
+#: .\transactions\templates\transactions\index.html:619
+msgid "เพิ่มรายการ"
+msgstr "Add Transaction"
+
+#: .\transactions\templates\transactions\index.html:620
+msgid "น."
+msgstr "hrs."
+
+#: .\transactions\templates\transactions\index.html:621
+msgid "รายรับ"
+msgstr "Income"
+
+#: .\transactions\templates\transactions\index.html:622
+msgid "รายจ่าย"
+msgstr "Expense"
+
+#: .\transactions\templates\transactions\index.html:623
+msgid "ยังไม่มีรายการวันนี้"
+msgstr "No transactions today."
+
+#: .\transactions\templates\transactions\index.html:630
+msgid "รอการอนุมัติ"
+msgstr "Pending Approval"
+
+#: .\transactions\templates\transactions\index.html:631
+msgid "ค่าสาธารณูปโภค"
+msgstr "Utilities"
+
+#: .\transactions\templates\transactions\index.html:632
+msgid "รุ่นที่"
+msgstr "Version"
+
+#: .\transactions\templates\transactions\index.html:633
+msgid "รอการรับรองขั้นที่ 3"
+msgstr "Awaiting Level 3 Certification"
+
+#: .\transactions\templates\transactions\index.html:635
+msgid "บันทึก / ร่าง"
+msgstr "Save / Draft"
+
+#: .\transactions\templates\transactions\index.html:636
+msgid "สมชาย · บัญชี"
+msgstr "Somchai · Accounting"
+
+#: .\transactions\templates\transactions\index.html:637
+#: .\transactions\templates\transactions\index.html:641
+msgid "เสร็จ"
+msgstr "Done"
+
+#: .\transactions\templates\transactions\index.html:640
+msgid "ตรวจสอบ · ทบทวน"
+msgstr "Review · Revision"
+
+#: .\transactions\templates\transactions\index.html:643
+msgid "อนุมัติ · ผู้จัดการ"
+msgstr "Approve · Manager"
+
+#: .\transactions\templates\transactions\index.html:644
+msgid "รอผล MD อยู่"
+msgstr "Awaiting MD Response"
+
+#: .\transactions\templates\transactions\index.html:645
+msgid "รอ"
+msgstr "Wait"
+
+#: .\transactions\templates\transactions\index.html:646
+msgid "ชม."
+msgstr "hr."
+
+#: .\transactions\templates\transactions\index.html:650
+msgid "เผยแพร่ · ลูกค้าได้รับ"
+msgstr "Published · Received"
+
+#: .\transactions\templates\transactions\index.html:651
+msgid "รอขั้นตอนก่อนหน้า"
+msgstr "Waiting for previous steps"
+
+#: .\transactions\templates\transactions\index.html:655
+msgid "แจ้งเตือน"
+msgstr "Notify"
+
+#: .\transactions\templates\transactions\index.html:660
+msgid "ความเสี่ยงรายจ่าย"
+msgstr "Expense Risk"
+
+#: .\transactions\templates\transactions\index.html:663
+msgid "อาหาร"
+msgstr "Food"
+
+#: .\transactions\templates\transactions\index.html:666
+msgid "การเดินทาง"
+msgstr "Transportation"
+
+#: .\transactions\templates\transactions\index.html:669
+msgid "ของใช้"
+msgstr "Groceries"
+
+#: .\transactions\templates\transactions\index.html:672
+msgid "สาธารณูปโภค"
+msgstr "Utilities"
+
+#: .\transactions\templates\transactions\index.html:676
+msgid "ดัชนีการออม"
+msgstr "Savings Index"
+
+#: .\transactions\templates\transactions\index.html:678
+msgid "จากเดือนก่อน"
+msgstr "from last month"
+
+#: .\transactions\templates\transactions\index.html:685
+msgid "ออกแบบตั้งแต่ปี 2026"
+msgstr "Designed since 2026"
+
+#: .\transactions\templates\transactions\index.html:686
+msgid "สร้างโดย"
+msgstr "Created by"

@@ -1,0 +1,558 @@
+{% extends 'transactions/base.html' %}
+{% load i18n %}
+{% load humanize %}
+{% block content %}
+<style>
+*, *::before, *::after { box-sizing: border-box; }
+
+:root {
+  --bg:           #F5F0E8;
+  --surface:      #FDFAF5;
+  --surface2:     #EDE8DE;
+  --brown-dark:   #3D2B1F;
+  --brown-mid:    #6B4226;
+  --brown-accent: #A68966;
+  --brown-light:  #C4956A;
+  --cream:        #F2EBD9;
+  --text-primary: #2C1A0E;
+  --text-secondary:#7A5C44;
+  --text-muted:   #A8896E;
+  --green:        #4A7C59;
+  --green-light:  #E8F3EC;
+  --red:          #C0392B;
+  --red-light:    #FAEAEA;
+  --border:       rgba(107,66,38,0.13);
+  --border-str:   rgba(107,66,38,0.25);
+}
+
+.form-page {
+  padding: 2rem 1.5rem 4rem;
+  max-width: 760px;
+  margin: 0 auto;
+  font-family: 'Sarabun', sans-serif;
+}
+
+/* ---- HEADER ---- */
+.form-header {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  margin-bottom: 2rem;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.form-eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.form-eyebrow::before {
+  content: '';
+  display: block;
+  width: 20px; height: 1px;
+  background: var(--brown-accent);
+}
+
+.form-title {
+  font-family: 'Noto Serif Thai', serif;
+  font-size: 30px;
+  font-weight: 700;
+  color: var(--brown-dark);
+  line-height: 1.1;
+}
+
+.form-title em {
+  font-style: italic;
+  color: var(--brown-accent);
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-decoration: none;
+  letter-spacing: 0.06em;
+  transition: color 0.15s;
+  white-space: nowrap;
+}
+.back-link:hover { color: var(--brown-dark); }
+
+/* ---- CARD ---- */
+.form-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  overflow: hidden;
+  animation: fadeUp 0.4s ease both;
+}
+
+/* ---- TYPE TOGGLE ---- */
+.type-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  background: var(--brown-dark);
+}
+
+.type-label {
+  cursor: pointer;
+  position: relative;
+}
+
+.type-label input[type="radio"] {
+  position: absolute;
+  opacity: 0; width: 0; height: 0;
+}
+
+.type-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 1rem;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: rgba(245,237,216,0.45);
+  transition: all 0.2s;
+  border-bottom: 3px solid transparent;
+  user-select: none;
+}
+
+.type-label input:checked ~ .type-btn {
+  color: #F5EDD8;
+  border-bottom-color: var(--brown-accent);
+  background: rgba(255,255,255,0.05);
+}
+
+.type-label input:checked ~ .type-btn .type-dot {
+  opacity: 1; transform: scale(1);
+}
+
+.type-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  opacity: 0;
+  transform: scale(0);
+  transition: all 0.2s;
+  flex-shrink: 0;
+}
+
+.type-dot.income  { background: var(--green); }
+.type-dot.expense { background: var(--red); }
+
+/* ---- FORM BODY ---- */
+.form-body { padding: 2rem; }
+
+/* ---- AMOUNT ---- */
+.amount-section {
+  margin-bottom: 2rem;
+  padding-bottom: 2rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.amount-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 8px;
+  display: block;
+}
+
+.amount-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.amount-symbol {
+  font-family: 'Noto Serif Thai', serif;
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--brown-accent);
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.amount-input {
+  flex: 1;
+  background: transparent;
+  border: none;
+  border-bottom: 2px solid var(--border-str);
+  font-family: 'Noto Serif Thai', serif;
+  font-size: 38px;
+  font-weight: 700;
+  color: var(--brown-dark);
+  outline: none;
+  padding: 4px 0;
+  width: 100%;
+  transition: border-color 0.2s;
+  -webkit-appearance: none;
+}
+
+.amount-input::placeholder { color: rgba(107,66,38,0.2); }
+.amount-input:focus { border-color: var(--brown-dark); }
+.amount-input::-webkit-inner-spin-button,
+.amount-input::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+/* ---- SECTION LABEL ---- */
+.section-label {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  margin-bottom: 1rem;
+  margin-top: 1.75rem;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.section-label::after {
+  content: ''; flex: 1; height: 1px;
+  background: var(--border);
+}
+
+/* ---- CATEGORY CHIPS ---- */
+.category-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.chip-label { cursor: pointer; }
+.chip-label input[type="radio"] { position: absolute; opacity: 0; width: 0; height: 0; }
+
+.chip-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 7px 14px;
+  border-radius: 100px;
+  font-size: 12.5px;
+  font-weight: 600;
+  border: 1px solid var(--border-str);
+  background: var(--surface);
+  color: var(--text-muted);
+  transition: all 0.15s;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.chip-btn:hover { background: var(--cream); color: var(--brown-dark); }
+
+.chip-label input:checked ~ .chip-btn {
+  background: var(--brown-dark);
+  color: #F5EDD8;
+  border-color: transparent;
+}
+
+/* ---- FIELD GRID ---- */
+.field-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+}
+
+.field-full { grid-column: 1 / -1; }
+
+.field-group { display: flex; flex-direction: column; gap: 6px; }
+
+.field-lbl {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--brown-dark);
+}
+
+.field-wrap { position: relative; }
+
+.field-wrap input,
+.field-wrap select,
+.field-wrap textarea {
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border-str);
+  border-radius: 11px;
+  padding: 11px 14px;
+  font-size: 14px;
+  font-family: 'Sarabun', sans-serif;
+  color: var(--brown-dark);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+  -webkit-appearance: none;
+}
+
+.field-wrap input::placeholder,
+.field-wrap textarea::placeholder { color: rgba(168,137,110,0.45); }
+
+.field-wrap input:focus,
+.field-wrap select:focus,
+.field-wrap textarea:focus {
+  border-color: var(--brown-accent);
+  box-shadow: 0 0 0 3px rgba(166,137,102,0.12);
+}
+
+.field-wrap textarea { resize: vertical; min-height: 80px; }
+
+/* ---- SUBMIT ---- */
+.submit-section {
+  margin-top: 2rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+
+.submit-btn {
+  flex: 1;
+  padding: 14px 20px;
+  background: var(--brown-dark);
+  color: #F5EDD8;
+  border: none;
+  border-radius: 12px;
+  font-size: 14px;
+  font-family: 'Sarabun', sans-serif;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  position: relative;
+  overflow: hidden;
+  transition: background 0.2s, transform 0.15s;
+}
+
+.submit-btn::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(196,149,106,0.15) 0%, transparent 60%);
+  pointer-events: none;
+}
+
+.submit-btn:hover  { background: var(--brown-mid); transform: translateY(-1px); }
+.submit-btn:active { transform: translateY(0); }
+
+.cancel-btn {
+  padding: 14px 20px;
+  background: transparent;
+  color: var(--text-muted);
+  border: 1px solid var(--border-str);
+  border-radius: 12px;
+  font-size: 14px;
+  font-family: 'Sarabun', sans-serif;
+  cursor: pointer;
+  text-decoration: none;
+  transition: background 0.15s;
+  white-space: nowrap;
+}
+.cancel-btn:hover { background: var(--cream); }
+
+/* ---- ANIMATION ---- */
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ---- RESPONSIVE ---- */
+@media (max-width: 640px) {
+  .form-page   { padding: 1.25rem 1rem 3rem; }
+  .form-title  { font-size: 24px; }
+  .form-header { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
+  .form-body   { padding: 1.25rem; }
+  .field-grid  { grid-template-columns: 1fr; }
+  .field-full  { grid-column: 1; }
+  .amount-input  { font-size: 30px; }
+  .amount-symbol { font-size: 26px; }
+  .submit-section { flex-direction: column; }
+  .submit-btn, .cancel-btn { width: 100%; justify-content: center; }
+}
+</style>
+
+<div class="form-page">
+
+  <!-- HEADER -->
+  <div class="form-header">
+    <div>
+      <div class="form-eyebrow">บันทึกรายการ</div>
+      <h1 class="form-title">เพิ่มรายการ<em>ใหม่</em></h1>
+    </div>
+    <a href="{% url 'index' %}" class="back-link">← {% translate "ย้อนกลับ" %}</a>
+  </div>
+
+  <!-- FORM CARD -->
+  <div class="form-card">
+    <form method="post">
+      {% csrf_token %}
+
+      <!-- TYPE TOGGLE -->
+      <div class="type-toggle">
+        <label class="type-label">
+          <input type="radio" name="t_type" value="INCOME">
+          <div class="type-btn">
+            <span class="type-dot income"></span>
+            {% translate "รายรับ" %}
+          </div>
+        </label>
+        <label class="type-label">
+          <input type="radio" name="t_type" value="EXPENSE" checked>
+          <div class="type-btn">
+            <span class="type-dot expense"></span>
+            {% translate "รายจ่าย" %}
+          </div>
+        </label>
+      </div>
+
+      <!-- FORM BODY -->
+      <div class="form-body">
+
+        <!-- AMOUNT  -->
+        <div class="amount-section">
+          <label class="amount-label">จำนวนเงิน</label>
+          <div class="amount-wrap">
+            <span class="amount-symbol">฿</span>
+            <input type="text" id="amount_display" class="amount-input"
+                   placeholder="0.00" autocomplete="off" required>
+            <input type="hidden" name="amount" id="amount_real">
+          </div>
+        </div>
+
+        <!-- CATEGORY CHIPS -->
+        <div class="section-label">{% translate "หมวดหมู่" %}</div>
+        <div class="category-chips">
+          <label class="chip-label">
+            <input type="radio" name="category" value="Food" checked>
+            <span class="chip-btn">🍜 อาหารและเครื่องดื่ม</span>
+          </label>
+          <label class="chip-label">
+            <input type="radio" name="category" value="Transport">
+            <span class="chip-btn">🚗 การเดินทาง</span>
+          </label>
+          <label class="chip-label">
+            <input type="radio" name="category" value="Shopping">
+            <span class="chip-btn">🛍 ช้อปปิ้ง</span>
+          </label>
+          <label class="chip-label">
+            <input type="radio" name="category" value="Salary">
+            <span class="chip-btn">💰 เงินเดือน</span>
+          </label>
+          <label class="chip-label">
+            <input type="radio" name="category" value="Health">
+            <span class="chip-btn">💊 สุขภาพ</span>
+          </label>
+          <label class="chip-label">
+            <input type="radio" name="category" value="Utility">
+            <span class="chip-btn">💡 สาธารณูปโภค</span>
+          </label>
+          <label class="chip-label">
+            <input type="radio" name="category" value="Debt">
+            <span class="chip-btn">💳 ชำระหนี้</span>
+          </label>
+          <label class="chip-label">
+            <input type="radio" name="category" value="Phone">
+            <span class="chip-btn">📱 ค่าโทรศัพท์รายเดือน</span>
+          </label>
+          <label class="chip-label">
+            <input type="radio" name="category" value="Other">
+            <span class="chip-btn">📦 อื่นๆ</span>
+          </label>
+        </div>
+
+        <!-- DETAILS -->
+        <div class="section-label">{% translate "รายละเอียด" %}</div>
+
+        <div class="field-grid">
+
+          <div class="field-group">
+            <label class="field-lbl">ช่องทางการชำระ</label>
+            <div class="field-wrap">
+              <input type="text" name="payment_method" placeholder="เงินสด / โอน / QR">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-lbl">ชื่อธนาคาร / บัตร</label>
+            <div class="field-wrap">
+              <input type="text" name="recipient" placeholder="เช่น กสิกร, KTC">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-lbl">แหล่งที่มา / ผู้รับ</label>
+            <div class="field-wrap">
+              <input type="text" name="source" placeholder="เช่น ร้านอาหาร, นายสมชาย">
+            </div>
+          </div>
+
+          <div class="field-group">
+            <label class="field-lbl">เลขอ้างอิง</label>
+            <div class="field-wrap">
+              <input type="text" name="reference_no" placeholder="เช่น TXN-20260501">
+            </div>
+          </div>
+
+          <div class="field-group field-full">
+            <label class="field-lbl">หมายเหตุ</label>
+            <div class="field-wrap">
+              <textarea name="note" placeholder="รายละเอียดเพิ่มเติม (ถ้ามี)"></textarea>
+            </div>
+          </div>
+
+        </div>
+
+        <!-- SUBMIT -->
+        <div class="submit-section">
+          <button type="submit" class="submit-btn">
+            {% translate "บันทึกรายการ" %} →
+          </button>
+          <a href="{% url 'index' %}" class="cancel-btn">ยกเลิก</a>
+        </div>
+
+      </div><!-- /form-body -->
+    </form>
+  </div><!-- /form-card -->
+
+</div>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  const display = document.getElementById('amount_display');
+  const real    = document.getElementById('amount_real');
+
+  display.addEventListener('input', function () {
+    // ลบทุกอย่างยกเว้นตัวเลขและจุด
+    let raw = this.value.replace(/[^0-9.]/g, '');
+    // ไม่ให้มีจุดมากกว่า 1 ตัว
+    const parts = raw.split('.');
+    parts[0] = parts[0].replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+    this.value = parts.length > 1
+      ? parts[0] + '.' + parts[1].substring(0, 2)
+      : parts[0];
+    real.value = raw;
+  });
+
+  display.closest('form').addEventListener('submit', function () {
+    real.value = display.value.replace(/,/g, '');
+  });
+});
+</script>
+
+{% endblock %}
